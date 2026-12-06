@@ -138,8 +138,8 @@ SWITCH_BINDING = [
     ('tex_pool_range', '', {'what': "each texture pool limited to that many IDs of the host's 2^20-entry texture table", 'now': 'game', 'goal': 'host', 'purpose': 'rendering',   # PEANUTS
      'why': "the range a pool needs is known only from the IDs the game registers, not when the pool is made: a host that numbers pools by the IDs they use would make it unneeded"}),
     ('option_patch', '', {'what': 'opt-in expected-byte code words', 'now': 'build', 'goal': 'build', 'purpose': 'rendering', 'why': 'literal instructions of a registered main build; an explicit restart option selects them independently of FPS'}),
-    ('render_cond', '', {'what': 'NVN conditional rendering', 'now': 'game', 'goal': 'host', 'purpose': 'rendering',
-     'why': f'what the GPU does; off by default only because other games drew everything before: {DEFAULT_SOON}'}),
+    ('render_cond', 'off', {'what': 'NVN conditional rendering not evaluated: everything drawn', 'now': 'game', 'goal': 'host', 'purpose': 'rendering',
+     'why': "evaluation is the default for every game (what the GPU does; DM_RENDER_COND=0 / 1 for one run), but the replay decides a condition on the CPU at record time: a condition on report pairs no report of the submission writes read 0 / 0 and dropped Portal 2's furniture. Knowing who writes such pairs (or deciding conditions on the GPU, VK_EXT_conditional_rendering) would make it unneeded"}),
     ('gpu_timestamps', '', {'what': 'timestamp reports per segment', 'now': 'game', 'goal': 'host', 'purpose': 'rendering', 'why': f'what hardware records: {DEFAULT_SOON}'}),
     ('draw_barriers', '', {'what': 'draw passes ordered by the game\'s own barriers', 'now': 'game', 'goal': 'host', 'purpose': 'frame rate', 'why': f'what NVN specifies: {DEFAULT_SOON}'}),
     ('android_window', '1920x1080', {'what': "the Android launcher's default Game resolution, the launcher's own default written out", 'now': 'game', 'goal': 'game', 'purpose': 'rendering',

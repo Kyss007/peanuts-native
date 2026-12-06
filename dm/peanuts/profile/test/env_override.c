@@ -29,6 +29,7 @@ int main(int argc, char **argv) {
     const char *err = profile_rt_load(argv[1]);
     if (err) { fprintf(stderr, "profile_rt_load: %s\n", err); return 2; }
     one("DM_AVC_LOW_LATENCY", &g_profile.avc_low_latency);
+    one("DM_RENDER_COND", &g_profile.render_cond);
     char msg[8]; setenv("DM_AVC_LOW_LATENCY", "0", 1); profile_rt_env_overrides(msg, sizeof msg);   // a short buffer stays terminated
     CHECK(memchr(msg, 0, sizeof msg) != NULL, "a short message buffer is terminated");
     printf("env_override: %s\n", fails ? "FAILED" : "ok");
