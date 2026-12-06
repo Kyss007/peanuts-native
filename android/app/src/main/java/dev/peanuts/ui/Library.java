@@ -2210,6 +2210,9 @@ public final class Library {
         // a newer build kit changed what this game's build reads (a fix, dev.peanuts.build.Kits): the cover says so, and a tap asks (Play now asks again the next day)
         k.kitFix = !k.building && kitFix(r);
         if (k.kitFix) k.state = PUi.joined(k.state, "A fix is ready");
+        // an unsigned build kit (Settings › App › Build kits): the cover says so, or that its pack needs a signed kit now that they are off
+        String unsignedMark = k.building ? null : dev.peanuts.build.Kits.mark(a, r.id(), r.title != null ? r.title.packDir : null);
+        if (unsignedMark != null) k.state = PUi.joined(k.state, unsignedMark);
 
         FrameLayout cover = new FrameLayout(a);
         int pad = PUi.dp(a, padDp);
@@ -3164,6 +3167,15 @@ public final class Library {
 
     /** Play for a listed, ready game: Banana's own launch (the pack search, the checks, its dialogs); its Manage sheet if that cannot be reached */
     private void play(Row r) {
+        if (dev.peanuts.build.Kits.MARK_OFF.equals(dev.peanuts.build.Kits.mark(a, r.id(), r.title != null ? r.title.packDir : null))) {   // built with an unsigned kit, now off
+            AlertDialog.Builder d = new AlertDialog.Builder(a).setTitle(r.name() + " needs a signed kit")
+                    .setMessage("It was built with an unsigned build kit, and Allow unsigned build kits is off. Rebuild it with its signed kit, or turn unsigned kits on again "
+                            + "in Settings › App › Build kits. Nothing was deleted.")
+                    .setNegativeButton("Cancel", null);
+            if (r.title != null) d.setPositiveButton("Rebuild", (x, w) -> resumeBuild(r.title));
+            d.show();
+            return;
+        }
         // PN_BUILD_ID as the scan sets it: a game added without a folder scan (picked, or by adb) has none, and a companion module that lists whole build ids refuses it
         File dump = r.title != null && r.title.launch != null ? r.title.launch : r.entry != null && r.entry.gameDir != null && !r.entry.gameDir.isEmpty() ? new File(r.entry.gameDir) : null;
         if (dump != null) dev.peanuts.build.GameEnv.ensureBuildId(a, r.id(), dump);
@@ -3282,6 +3294,8 @@ public final class Library {
             k.kind = BottomScreen.Card.K_NO_PROFILE; k.state = a.getString(R.string.not_supported_yet);
             if (r.game != null) { k.second = hold; k.secondLabel = "Game page"; }
         }
+        String unsignedMark = dev.peanuts.build.Kits.mark(a, r.id(), r.title != null ? r.title.packDir : null);   // as on the cover
+        if (unsignedMark != null) k.state = k.state == null || k.state.isEmpty() ? unsignedMark : k.state + ", " + unsignedMark;
         BottomScreen.focus(k, null);
     }
 
