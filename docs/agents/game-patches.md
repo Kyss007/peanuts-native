@@ -1405,12 +1405,12 @@ Every patch bound tighter than it could be: the open gaps, then the blocked, kep
 
 ### The Legend of Zelda: Tears of the Kingdom
 
-[The Legend of Zelda: Tears of the Kingdom](../../dm/games/0100F2C0115B6000/README.md), `0100F2C0115B6000`, [patches.py](../../dm/games/0100F2C0115B6000/patches.py).
+[The Legend of Zelda: Tears of the Kingdom](../../dm/games/0100F2C0115B6000/README.md), `0100F2C0115B6000`, [patches.tsv](../../dm/games/0100F2C0115B6000/patches.tsv).
 
 - **`build` → `game`**, frame rate, blocked: frame-step stubs have no function-matched form yet, judgement: 60 fps frame step and render scale. The game's own timing object
 - **`build` → `game`**, frame rate, blocked: a new build needs its timing hooks checked, checked: Thor cave tests at the 20, 30, 60 and 120 FPS caps, 2026-11-18: Tears of the Kingdom elapsed-time step on Android. The FPSLocker frame-step sites and the elapsed tick field are specific to this build
 
-- **1.4.3 `main`** `277178b7…` ([patches.py:139](../../dm/games/0100F2C0115B6000/patches.py#L139))
+- **1.4.3 `main`** `277178b7…` ([patches.tsv:12](../../dm/games/0100F2C0115B6000/patches.tsv#L12))
   - frame step `+0xd5cc0`: view render size x the host render scale (1.0 = original)
   - frame step `+0xd5d80`: dynamic resolution only at render scale 1.0
   - frame step `+0x1fbc80`: D-pad menu fade starts at full rate under fractional steps (FPSLocker)
