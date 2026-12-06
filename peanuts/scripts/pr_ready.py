@@ -20,7 +20,8 @@ Must fix (exit 1):
   size        a file over about 10 MB or 200,000 rows that was under it at the merge-base (already over it there: a warning)
   owned       a hand edit to a generated or maintainer-owned file: the games table and the credits in README.md, peanuts/docs/README.github.md, the game
               catalog (peanuts/games.json, peanuts/games.tsv, peanuts_games.json), the release list, the version, .github/ISSUE_TEMPLATE/*, the shader chain
-              lock and headers, a game added to nxGames or a profile's readiness.tsv (both put the game in the default APK)
+              lock and headers, a game added to nxGames or a profile's readiness.tsv (both put the game in the default APK); an issue form changed together
+              with peanuts/scripts/issue_forms.py, which writes it, is a warning
   split       a new env switch or [auto] rule together with a game profile; any engine change together with a game profile (engine: every file that is
               not a game's own, game_lane.py, not docs (.md) and not a test; a shared per-game list such as peanuts/game-ids-allowlist.tsv counts as the
               game's own when every changed row names only the pull request's games). Migration notes instead, with the label migration (above)
@@ -56,6 +57,8 @@ OWNED = re.compile(r'^(peanuts/docs/README\.github\.md|peanuts/games\.(json|tsv)
                    r'peanuts/VERSION|\.github/ISSUE_TEMPLATE/.*|dm/gfx/tools/dmsh_chain\.lock|dm/gfx/nvn/dmsh_chain(_vk)?\.h|dm/games/[0-9A-Fa-f]{16}/readiness\.tsv)$')
 # host, hle_*, vka_*, the shader chain and translator, the rewriter (in every pack's rewrite key), the user's scripts, the launcher
 EVERY_GAME = re.compile(r'^(dm/(host|gfx|peanuts|third_party)/|android/host/|dm/tools/patch_nso\.py$|scripts/|android/app/.*\.(java|kt|gradle|kts)$)')
+FORMS_SCRIPT = 'peanuts/scripts/issue_forms.py'   # writes .github/ISSUE_TEMPLATE/*.yml: a form changed together with it is its output, not a hand edit
+FORMS_MARK = f'# Written by {FORMS_SCRIPT}'
 SPLIT_READER = 'dm/gfx/tools/shader_split.py'   # a new reader keyed on its own file magic lands beside its profile (#368, #580): a warning
 CAP_BYTES, CAP_ROWS = 10_000_000, 200_000
 WEB_FLOW = 'GitHub <noreply@github.com>'   # the committer of every commit made in GitHub's web editor
@@ -545,8 +548,12 @@ def diff_findings(base, head, index=None):
         if p.startswith('dm/games/') and any(t.endswith('\r') for _, t in files[p][1]):
             fix.append(('text', f'{p}: CRLF line endings; the profile tools and check-profiles.sh read LF only'))
 
+    forms_changed = FORMS_SCRIPT in paths
     for p in paths:
-        if OWNED.match(p): fix.append(('owned', f'{p}: generated or maintainer-owned, leave it to the maintainer\'s tools'))
+        if not OWNED.match(p): continue
+        if forms_changed and p.startswith('.github/ISSUE_TEMPLATE/') and git('show', f'{head}:{p}').startswith(FORMS_MARK):
+            warn.append(('owned', f'{p}: written by {FORMS_SCRIPT}, which this PR changes: the form is its output (python3 {FORMS_SCRIPT} --check)'))
+        else: fix.append(('owned', f'{p}: generated or maintainer-owned, leave it to the maintainer\'s tools'))
     if 'README.md' in paths:
         regions = readme_regions(git('show', f'{head}:README.md'))
         for s, c in files['README.md'][0]:

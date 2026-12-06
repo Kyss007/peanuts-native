@@ -167,6 +167,20 @@ class PrReady(unittest.TestCase):
         self.assertNotIn('t_x.c', must)   # a test may quote what it rejects: a warning
         self.assertIn('t_x.c:1: an em dash in test', out)
 
+    def test_issue_form_written_with_its_script(self):
+        # an issue form changed together with issue_forms.py, carrying the script's first line, is its output: a warning; a hand edit stays must fix
+        form = '.github/ISSUE_TEMPLATE/5_core_fix_request.yml'
+        self.write('peanuts/scripts/issue_forms.py', 'FORMS = 5\n')
+        self.write(form, '# Written by peanuts/scripts/issue_forms.py: change that script, then run it.\nname: x\n')
+        self.commit('a form and its script')
+        code, must, out = self.run_it()
+        self.assertNotIn('ISSUE_TEMPLATE', must)
+        self.assertIn(f'owned: {form}: written by peanuts/scripts/issue_forms.py, which this PR changes', out)
+        self.git('checkout', '-q', '-B', 'pr2', 'base')
+        self.write(form, '# Written by peanuts/scripts/issue_forms.py: change that script, then run it.\nname: y\n')
+        self.commit('the form alone')
+        self.assertIn('ISSUE_TEMPLATE', self.run_it()[1])
+
     def test_readme_outside_the_owned_parts(self):
         self.write('README.md', 'a new first line\n' + (self.repo / 'README.md').read_text(encoding='utf-8'))
         self.commit('intro')
