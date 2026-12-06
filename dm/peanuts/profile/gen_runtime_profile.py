@@ -59,6 +59,7 @@ SCALAR = {
     'TBUF_COPY_OFF': ('tbuf_copy_off', 'int'),   # PEANUTS: vka_draw.c tbuf_view (game.tsv tbuf_copy)
     'SPARSE_PLAIN_ALL': ('sparse_plain_all', 'int'),   # PEANUTS: vka_tex.c storage_mode / vka_tex_mirror_mip (game.tsv sparse_plain_all)
     'AVC_REORDER': ('avc_reorder', 'int'),   # PEANUTS: movie_avc_android.c open_codec (game.tsv avc_reorder)
+    'BASELINE': ('baseline', 'int'),   # PEANUTS: vka_ctl.c gate_default (game.tsv baseline, the default-gate epoch the game was checked at)
 }
 # PRESENCE: macros header() emits only when the game.tsv key is set (optional; absent means "the host decides some other way", e.g. by SDK version).
 PRESENCE = {'SHARED_FONT_TTF': 'shared_font_ttf', 'NVN_API_MAJOR': 'nvn_api_major', 'NVN_API_MINOR': 'nvn_api_minor'}
@@ -103,6 +104,7 @@ LAYOUT = [
     ('tbuf_copy_off', 'u32'),   # PEANUTS
     ('sparse_plain_all', 'u32'),   # PEANUTS
     ('avc_reorder', 'u32'),   # PEANUTS
+    ('baseline', 'u32'),   # PEANUTS
 ]
 
 
@@ -509,6 +511,7 @@ FIELD_NOTES = {
     'tbuf_copy_off': 'PEANUTS: game.tsv tbuf_copy off (vka_draw.c tbuf_view)',
     'sparse_plain_all': 'PEANUTS: profile sparse_plain_all (vka_tex.c storage_mode / vka_tex_mirror_mip)',
     'avc_reorder': 'PEANUTS: game.tsv avc_reorder (movie_avc_android.c open_codec)',
+    'baseline': 'PEANUTS: game.tsv baseline (vka_ctl.c gate_default: below a default gate\'s epoch the game keeps its old default)',
 }
 # Scalar macros whose call sites want an int (the field itself keeps its LAYOUT width): the #define casts, and the dump files print it as %d.
 INT_CAST = {'TEX_POOL_RANGE', 'AVC_REORDER', 'MOVIE_NV12_COLORSPACE'}
