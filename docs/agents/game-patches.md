@@ -1023,11 +1023,11 @@ Every patch bound tighter than it could be: the open gaps, then the blocked, kep
 
 ### Metroid Dread
 
-[Metroid Dread](../../dm/games/010093801237C000/README.md), `010093801237C000`, [patches.py](../../dm/games/010093801237C000/patches.py).
+[Metroid Dread](../../dm/games/010093801237C000/README.md), `010093801237C000`, [patches.tsv](../../dm/games/010093801237C000/patches.tsv).
 
 - **`build` → unreviewed**, frame rate, unreviewed, judgement: cutscene frame time from the game clock at a 60 fps target. The engine's per-frame function picks the cutscene's audio clock over the game clock by a predicate at a fixed offset
 
-- **2.1.0 `main`** `646761f6…` ([patches.py:31](../../dm/games/010093801237C000/patches.py#L31))
+- **2.1.0 `main`** `646761f6…` ([patches.tsv:15](../../dm/games/010093801237C000/patches.tsv#L15))
   - frame step `+0x119a320`: cutscene frame time: the audio clock only below a 60 fps target (state page target fps; 0 and 30 = the original predicate)
 
 ### Monster Hunter Rise
