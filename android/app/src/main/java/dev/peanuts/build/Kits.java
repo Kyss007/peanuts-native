@@ -1037,6 +1037,16 @@ public final class Kits {
         return built || !knows(c, titleId, BuildConfig.NX_PROFILES) ? MARK_OFF : null;   // a known game builds with its signed kit again: nothing to say until its pack was made so
     }
 
+    /**
+     * What {@link #mark} reads besides a pack's own kit record, as one short string: the switch and the games an unsigned kit on the phone is for. Home keeps
+     * its covers while what they show is the same (Library.signature): this goes into that, so the switch, a yes or Remove unsigned kits draws them again.
+     * "" in a bundled APK
+     */
+    public static String unsignedState(Context c) {
+        if (!remote()) return "";
+        return (unsignedAllowed(c) ? "on" : "off") + unsignedGames(c);
+    }
+
     /** The game's run log line (GameActivity's start lines), null when the game's pack was not built with an unsigned kit */
     public static String runNote(Context c, String titleId, File pack) {
         if (!builtUnsigned(pack)) return null;

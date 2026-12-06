@@ -61,6 +61,7 @@ public final class KitImportUi {
                 if (a.isFinishing() || a.isDestroyed()) { end(); return; }
                 if (why != null) { Feel.refused(a); new AlertDialog.Builder(a).setTitle("Kit file not used").setMessage(why).setPositiveButton("OK", null).setOnDismissListener(d -> end()).show(); return; }
                 if (got != null && got.ask != null) { ask(a, got.ask, file, then); return; }   // an unsigned kit: the player's yes first, then (end) the rest
+                if (got != null && mod == null) Library.kitsChanged();   // an unsigned kit used, or a checked one that ended it: the cover's mark at once
                 if (mod != null) Toast.makeText(a, "Mod kit " + mod.version + " checked. The game's Mods & Cheats offers it for the mod.", Toast.LENGTH_LONG).show();
                 else if (got != null && got.unsigned) Toast.makeText(a, "Unsigned build kit used. You said yes to this file before.", Toast.LENGTH_LONG).show();
                 else if (checked) Toast.makeText(a, "Build kit checked. Builds of this game use it.", Toast.LENGTH_LONG).show();
@@ -99,6 +100,7 @@ public final class KitImportUi {
                     a.runOnUiThread(() -> {
                         if (a.isFinishing() || a.isDestroyed()) { end(); return; }
                         if (said != null) { Feel.refused(a); new AlertDialog.Builder(a).setTitle("Kit file not used").setMessage(said).setPositiveButton("OK", null).setOnDismissListener(x -> end()).show(); return; }
+                        Library.kitsChanged();   // the game's cover says Unsigned kit at once
                         Toast.makeText(a, u.adds ? "Unsigned build kit used. Close and open the app to see " + game + "." : "Unsigned build kit used. Builds of " + game + " use it.", Toast.LENGTH_LONG).show();
                         if (then != null) then.run();
                         end();

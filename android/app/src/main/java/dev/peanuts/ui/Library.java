@@ -1533,7 +1533,8 @@ public final class Library {
                 .append('|').append(Pads.connected(a)).append(Pads.style(a))
                 .append('|').append(all).append(',').append(ready).append(',').append(toBuild).append(',').append(noProfile).append(',').append(building)
                 .append('|').append(scanning ? PeanutsPrefs.roots(a).size() : -1).append('|').append(PeanutsPrefs.gameDirs(a))
-                .append('|').append(pc == null ? 0 : System.identityHashCode(pc)).append('|').append(buildCard);
+                .append('|').append(pc == null ? 0 : System.identityHashCode(pc)).append('|').append(buildCard)
+                .append('|').append(dev.peanuts.build.Kits.unsignedState(a));   // the covers' Unsigned kit mark (a pack's own record changes only with a build, which draws again)
         if (b != null) s.append('|').append(b.id).append(',').append(b.step).append(',').append(b.failed).append(',').append(b.code).append(',').append(b.error.hashCode());
         for (Row r : show) {
             s.append('\n').append(r.id()).append('\t').append(r.name()).append('\t').append(r.status()).append('\t').append(isBuilding(r) ? 1 : 0)
@@ -2211,7 +2212,7 @@ public final class Library {
         k.kitFix = !k.building && kitFix(r);
         if (k.kitFix) k.state = PUi.joined(k.state, "A fix is ready");
         // an unsigned build kit (Settings › App › Build kits): the cover says so, or that its pack needs a signed kit now that they are off
-        String unsignedMark = k.building ? null : dev.peanuts.build.Kits.mark(a, r.id(), r.title != null ? r.title.packDir : null);
+        String unsignedMark = k.building ? null : dev.peanuts.build.Kits.mark(a, r.id(), markPack(r));
         if (unsignedMark != null) k.state = PUi.joined(k.state, unsignedMark);
 
         FrameLayout cover = new FrameLayout(a);
@@ -3063,6 +3064,12 @@ public final class Library {
         if (l != null && l.box != null && l.box.isAttachedToWindow()) l.render();
     }
 
+    /** Allow unsigned build kits turned on or off, an unsigned kit accepted or removed (KitsUi, KitImportUi): Home draws the covers' Unsigned kit mark again */
+    static void kitsChanged() {
+        Library l = current;
+        if (l != null && l.box != null) l.render();
+    }
+
     /** What an Import again would add to a built game (GameSheet.found) */
     private UpdateFound.Found found(Row r) { return GameSheet.found(a, r.title); }
 
@@ -3155,6 +3162,16 @@ public final class Library {
     private static long today() { return System.currentTimeMillis() / 86_400_000L; }
 
     /** A built game whose newer build kit (kits()) is not put off for today: its cover and card say "A fix is ready", A asks (askKitFix) */
+    /**
+     * The pack Kits.mark reads (its kit record says whether an unsigned kit built it): upstream's own entry first, as kits() and the control interface's status
+     * take it, else the scan's. Before the first scan a listed game has no title, and a title's packDir is set only when upstream's entry is ready, so the
+     * scan's alone left the cover without Needs a signed kit that its page shows
+     */
+    private static File markPack(Row r) {
+        if (r.entry != null && r.entry.packDir != null && !r.entry.packDir.isEmpty()) return new File(r.entry.packDir);
+        return r.title != null ? r.title.packDir : null;
+    }
+
     private boolean kitFix(Row r) { return r.status() == READY && kitFixes.containsKey(r.id()) && PeanutsPrefs.kitFixSeen(a, r.id()) != today(); }
 
     private void askFound(Row r, UpdateFound.Found f) {
@@ -3167,7 +3184,7 @@ public final class Library {
 
     /** Play for a listed, ready game: Banana's own launch (the pack search, the checks, its dialogs); its Manage sheet if that cannot be reached */
     private void play(Row r) {
-        if (dev.peanuts.build.Kits.MARK_OFF.equals(dev.peanuts.build.Kits.mark(a, r.id(), r.title != null ? r.title.packDir : null))) {   // built with an unsigned kit, now off
+        if (dev.peanuts.build.Kits.MARK_OFF.equals(dev.peanuts.build.Kits.mark(a, r.id(), markPack(r)))) {   // built with an unsigned kit, now off
             AlertDialog.Builder d = new AlertDialog.Builder(a).setTitle(r.name() + " needs a signed kit")
                     .setMessage("It was built with an unsigned build kit, and Allow unsigned build kits is off. Rebuild it with its signed kit, or turn unsigned kits on again "
                             + "in Settings › App › Build kits. Nothing was deleted.")
@@ -3294,7 +3311,7 @@ public final class Library {
             k.kind = BottomScreen.Card.K_NO_PROFILE; k.state = a.getString(R.string.not_supported_yet);
             if (r.game != null) { k.second = hold; k.secondLabel = "Game page"; }
         }
-        String unsignedMark = dev.peanuts.build.Kits.mark(a, r.id(), r.title != null ? r.title.packDir : null);   // as on the cover
+        String unsignedMark = dev.peanuts.build.Kits.mark(a, r.id(), markPack(r));   // as on the cover
         if (unsignedMark != null) k.state = k.state == null || k.state.isEmpty() ? unsignedMark : k.state + ", " + unsignedMark;
         BottomScreen.focus(k, null);
     }

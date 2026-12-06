@@ -424,6 +424,9 @@ public final class KitsJvmTest {
         Kits.removeUnchecked(c);
         File signedKit = Kits.kit(c, ID);
         check(signedKit != null && !Kits.unsignedAllowed(c) && Kits.unsignedGames(c).isEmpty(), "off by default, the release's kit in use");
+        // Home's covers are kept while their signature is the same (Library.signature): Kits.unsignedState is in it, so each change below draws them again
+        java.util.Set<String> states = new java.util.HashSet<>();
+        check(states.add(Kits.unsignedState(c)), "the covers' state while off: " + Kits.unsignedState(c));
         String uhead = "format\t1\ntitle_id\t" + ID + "\nversion\t2.0.0-test\nsource\tmade for a test\n";
         byte[] changedGame = zip("kit.tsv", uhead, "dm/games/" + ID + "/game.tsv", "title_id\t" + ID + "\nname\tChanged by a player\n",
                 "dm/games/" + ID + "/patches.tsv", "format\t1\n# the player's cuts\n", "profiles/" + ID + ".profile.bin", "PNRQ");
@@ -439,6 +442,7 @@ public final class KitsJvmTest {
 
         // on: a kit file no manifest names goes through the unsigned checks, then the player's yes; data only still
         check(Kits.allowUnsigned(c, true) && Kits.unsignedAllowed(c), "turned on (Settings)");
+        check(states.add(Kits.unsignedState(c)), "the switch changes the covers' state: " + Kits.unsignedState(c));
         java.util.function.BiFunction<String, String[], byte[]> ukit = (kitTsv, rest) -> {
             String[] all = new String[rest.length + 2];
             all[0] = "kit.tsv"; all[1] = kitTsv;
@@ -484,6 +488,7 @@ public final class KitsJvmTest {
         Kits.Taken yes = Kits.acceptUnsigned(c, sha(changedGame), fullTable);
         check(yes.unsigned && yes.titleId.equals(ID) && Kits.isUnsigned(c, ID) && Arrays.equals(Files.readAllBytes(Kits.kit(c, ID).toPath()), changedGame), "yes: builds of the game use it");
         check(Kits.builtWith(c, ID).contains("unsigned") && Kits.mark(c, ID, null).equals(Kits.MARK) && Kits.unsignedGames(c).equals(Arrays.asList(ID)), "its card and the build card say so");
+        check(states.add(Kits.unsignedState(c)), "the yes changes the covers' state, so the cover says Unsigned kit at once: " + Kits.unsignedState(c));
         Map<String, byte[]> ukeys = Kits.keyFiles(c, ID);
         check(new String(ukeys.get(g + "patches.tsv"), StandardCharsets.UTF_8).contains("the player's cuts"), "the pack's key reads the unsigned kit's patches.tsv (PackCheck)");
         StringBuilder ulog = new StringBuilder();
@@ -539,7 +544,9 @@ public final class KitsJvmTest {
         check(Kits.isUnsigned(c, ID), "the remembered unsigned kit again");
 
         // off again: nothing is deleted; the known game builds with its signed kit, its pack shows it needs one; the added game is not listed, and says why
+        String onState = Kits.unsignedState(c);
         check(!Kits.allowUnsigned(c, false), "turned off");
+        check(!Kits.unsignedState(c).equals(onState) && states.add(Kits.unsignedState(c)), "off changes the covers' state: " + Kits.unsignedState(c));
         check(Kits.unsigned(c, ID).isFile() && Kits.unsigned(c, addId).isFile() && Kits.unsignedGames(c).size() == 2, "nothing deleted");
         check(Kits.kit(c, ID).equals(signedKit) && !Kits.isUnsigned(c, ID) && Kits.builtWith(c, ID).isEmpty(), "the known game builds with its signed kit");
         check(Kits.mark(c, ID, upack).equals(Kits.MARK_OFF) && Kits.mark(c, ID, null) == null && Kits.FIX_BUILD.equals(Kits.fix(c, ID, upack)), "its unsigned pack needs a signed kit (rebuild)");
@@ -547,7 +554,10 @@ public final class KitsJvmTest {
                 "the added game is not listed, and says why: " + Kits.notAdded(addId));
         check(Kits.runNote(c, ID, upack).contains("off now") && Kits.shareLine(c, ID, upack).contains("Allow unsigned build kits off"), "its logs say the switch is off");
         check(refused(() -> Kits.importFile(c, new ByteArrayInputStream(changedAgain), apk, fullTable), "is not the app's own"), "off: the byte for byte rule again, even for a kit said yes to");
+        String offState = Kits.unsignedState(c);
         check(Kits.removeUnsigned(c) == 2 && Kits.unsignedGames(c).isEmpty(), "Remove unsigned kits: the player's own tap");
+        check(!Kits.unsignedState(c).equals(offState), "and the covers' state changes with it");
+        check(Kits.mark(c, ID, upack).equals(Kits.MARK_OFF), "a removed kit leaves its pack needing a signed kit: the cover reads the pack upstream's entry names");
         System.out.println("ok");
     }
 }

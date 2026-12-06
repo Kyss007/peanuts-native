@@ -114,7 +114,14 @@ class Wiring(unittest.TestCase):
         imp = read(ui / 'KitImportUi.java')
         for words in ('"File: "', '"Version: "', '"Source: "', '"Game: "', 'u.titleId', 'Kits.acceptUnsigned(app, u.sha256)', 'Kits.declineUnsigned(app, u.sha256)'):
             self.assertIn(words, imp)
-        self.assertIn('Kits.mark(', read(ui / 'Library.java'))
+        lib = read(ui / 'Library.java')
+        self.assertIn('Kits.mark(', lib)
+        sig = lib[lib.index('private String signature('):]
+        self.assertIn('Kits.unsignedState(a)', sig[:sig.index('for (Row r : show)')], 'Home draws the covers again when the switch or an unsigned kit changes')
+        self.assertNotIn('Kits.mark(a, r.id(), r.title != null ? r.title.packDir : null)', lib, 'the cover reads the pack upstream\'s entry names, as the page and status do')
+        self.assertIn('Kits.mark(a, r.id(), markPack(r))', lib)
+        self.assertIn('Library.kitsChanged()', k, 'the switch draws Home again')
+        self.assertIn('Library.kitsChanged()', imp, 'a yes draws Home again')
         self.assertIn('dev.peanuts.build.Kits.mark(c, f.titleId', read(ui / 'GamePage.java'))
         self.assertIn('Kits.mark(a, titleId, pack)', k, 'the game sheet\'s Build kit row')
         self.assertIn('Kits.shareLine(c, t, pack(c, t))', read(BUILD / 'BuildLogShare.java'))
