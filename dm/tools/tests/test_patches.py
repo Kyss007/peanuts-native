@@ -80,16 +80,14 @@ class Registry(unittest.TestCase):
                             f'{where}: no BINDING (docs/agents/game-patches.md, "Binding")')
 
     def test_game_code_files_hold_only_code(self):
-        # a game's tables are patches.tsv rows (data a build kit could carry); its patches.py keeps code only: FRAME_STEP functions, and a table it computes (VARIANT_CUTS read
-        # from a rows file). A literal table there belongs in patches.tsv (dm/games/README.md)
+        # a game's tables are patches.tsv rows (data a build kit could carry, a variant's pinned rows file included); its patches.py keeps code only: FRAME_STEP functions
+        # (dm/games/README.md)
         for p in MODS:
             if p.name != 'patches.py' or p.parent.parent != REPO / 'dm/games': continue
             for n in ast.parse(p.read_text(encoding='utf-8')).body:
                 names = [t.id for t in (n.targets if isinstance(n, ast.Assign) else []) if isinstance(t, ast.Name)]
                 for k in names:
-                    self.assertNotIn(k, ('CUTS', 'OBS', 'CAPABILITIES', 'MATCH_CUTS'), f'{p}: {k} is data: its rows go in patches.tsv')
-                    if k == 'VARIANT_CUTS':
-                        with self.assertRaises(ValueError, msg=f'{p}: a literal VARIANT_CUTS is data: its rows go in patches.tsv'): ast.literal_eval(n.value)
+                    self.assertNotIn(k, ('CUTS', 'OBS', 'CAPABILITIES', 'MATCH_CUTS', 'VARIANT_CUTS'), f'{p}: {k} is data: its rows go in patches.tsv (variant_cut, or variant_rows for a rows file)')
 
     def test_unreviewed_goals_stay_in_a_games_own_build_bound_patches(self):
         e = {'what': 'a cut', 'now': 'build', 'goal': 'unreviewed', 'purpose': 'memory', 'why': 'found at bring-up'}
