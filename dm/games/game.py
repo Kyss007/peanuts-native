@@ -204,7 +204,7 @@ def header(g):
     if tsf not in ('on', 'off'): sys.exit(f'{g.id}: tex_soft must be on or off: {tsf}')
     tpr = g.get('tex_pool_range', '0')   # PEANUTS: IDs of the host texture table each texture pool takes at most (hle_nvn.c texpool_range; DM_NVN_TEXPOOL_RANGE overrides): 0 = the pool's size
     if not tpr.isdigit() or int(tpr) and (not 256 <= int(tpr) <= 1048576 or int(tpr) % 256): sys.exit(f'{g.id}: tex_pool_range must be 0 (not set) or a multiple of 256 from 256 to 1048576: {tpr}')
-    avl = g.get('avc_low_latency', 'off')   # PEANUTS: Android: H.264 movies whose output order is their decode order on MediaCodec's low latency (movie_avc_android.c open_codec)
+    avl = g.get('avc_low_latency', 'on')   # PEANUTS: Android: H.264 movies whose output order is their decode order on MediaCodec's low latency (movie_avc_android.c open_codec; DM_AVC_LOW_LATENCY overrides): on for every game
     if avl not in ('on', 'off'): sys.exit(f'{g.id}: avc_low_latency must be on or off: {avl}')   # PEANUTS
     avr = g.get('avc_reorder', '0')   # PEANUTS: Android: max_num_reorder_frames given to MediaCodec for an H.264 SPS without bitstream_restriction (movie_avc_android.c open_codec); 0 = the stream's own
     if not avr.isdigit() or int(avr) > 16: sys.exit(f'{g.id}: avc_reorder must be 0 (not set) to 16: {avr}')   # PEANUTS
