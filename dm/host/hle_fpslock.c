@@ -153,7 +153,7 @@ static void dynamic_resolution_tick(void) {
         }
         state=1;
         float fl; memcpy(&fl, &row.floor_bits, sizeof fl);
-        if (dynamic) LOG("main: %s on; native controller, %d–100%% scale (DM_DYNAMIC_RESOLUTION)", row.what, (int)(fl * 100.0f + 0.5f));
+        if (dynamic) LOG("main: %s on; native controller, %d-100%% scale (DM_DYNAMIC_RESOLUTION)", row.what, (int)(fl * 100.0f + 0.5f));
         else LOG("main: %s off; full resolution (DM_DYNAMIC_RESOLUTION)", row.what);
     }
     if (!state) return;
