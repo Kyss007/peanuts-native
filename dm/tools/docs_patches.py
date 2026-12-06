@@ -644,10 +644,10 @@ def page():
          f'### Option rows: {sum(e["class"] == "choice" for _, _, e in lopt)} choice, {sum(e["class"] == "repair" for _, _, e in lopt)} repair', '',
          '`option` rows of a `DM_` switch, and `recommend` rows of a setting that is one (`pso_async`).', '',
          '| Game | Row | Class | What it does | Why | Retired by |', '|---|---|---|---|---|---|',
-         *[f'| [{gname.get(t, t)}](../../dm/games/{t}/README.md) | `{r}` | {e["class"]} | {e["what"]} | {e["why"]} | {e.get("retire", "—")} |' for t, r, e in lopt], '',
+         *[f'| [{gname.get(t, t)}](../../dm/games/{t}/README.md) | `{r}` | {e["class"]} | {e["what"]} | {e["why"]} | {e.get("retire", chr(0x2014))} |' for t, r, e in lopt], '',
          f'### Profile code: {sum(e["class"] == "enhance" for _, _, e in lpat)} enhance, {sum(e["class"] == "repair" for _, _, e in lpat)} repair', '',
          '| Game | Patch | Class | Why | Retired by |', '|---|---|---|---|---|',
-         *[f'| [{gname.get(t, t)}](../../dm/games/{t}/README.md) | {w} | {e["class"]} | {e["why"]} | {e.get("retire", "—")} |' for t, w, e in lpat], '']
+         *[f'| [{gname.get(t, t)}](../../dm/games/{t}/README.md) | {w} | {e["class"]} | {e["why"]} | {e.get("retire", chr(0x2014))} |' for t, w, e in lpat], '']
     return '\n'.join(L).rstrip() + '\n'
 
 
