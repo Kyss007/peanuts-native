@@ -78,12 +78,10 @@ Every patch bound tighter than it could be: the open gaps, then the blocked, kep
 | `build` → `game` | 60 fps frame step and render scale | frame rate | blocked: frame-step stubs have no function-matched form yet | judgement | 1 | [The Legend of Zelda: Tears of the Kingdom](../../dm/games/0100F2C0115B6000/README.md) | the game's own timing object |
 | `build` → `game` | 60 fps frame step and render scale (ksys::VFR) | frame rate | blocked: frame-step stubs have no function-matched form yet | judgement | 1 | [The Legend of Zelda: Breath of the Wild](../../dm/games/01007EF00011E000/README.md) | the game's own frame code; the frame-step state page is general |
 | `build` → `game` | 60 fps frame step: the KIDS frame task and frame-rate block | frame rate | blocked: frame-step stubs have no function-matched form yet | judgement | 1 | [Hyrule Warriors: Age of Calamity](../../dm/games/01002B00111A2000/README.md) | the game's own frame code; only the host's frame-step state page is shared. Fire Emblem: Three Houses and Taiko Risshiden V DX run on KTGL too, with other frame code |
-| `build` → `game` | ASTRAL CHAIN elapsed-time step on Android | frame rate | blocked: a new build needs its clock and timer hooks checked | judgement | 1 | [ASTRAL CHAIN](../../dm/games/01007300020FA000/README.md) | the elapsed-time hook and its cinematic flag are verified for this build |
 | `build` → `game` | frame step floor 2 → 1 vsync, and its frame step | frame rate | blocked: frame-step stubs have no function-matched form yet | judgement | 1 | [Paper Mario: The Thousand-Year Door](../../dm/games/0100ECD018EBE000/README.md) | the game's own clock floor and step |
 | `build` → `game` | Grezzo's frame controller least and most extra vsyncs behind a fixed global (Link's Awakening) | frame rate | blocked: one build on hand | checked: main 909e904af78ac1b8 (1.1.0), where the row was found; another project describes the same bytes for 1.0.1 | 1 | [The Legend of Zelda: Link's Awakening](../../dm/games/01006BB00C6F0000/README.md) | the game's own frame controller: its clamp to the two bytes and the game manager's pointer are plain code a function fingerprint could find |
 | `build` → `game` | Grezzo's frame governor enable and last-frame-slow bytes at a fixed address (Echoes of Wisdom) | frame rate | blocked: one build on hand | checked: main 9f221e1afa65ba54 (1.1.0), where the row was found | 1 | [The Legend of Zelda: Echoes of Wisdom](../../dm/games/01008CF01BAAC000/README.md) | the game's own frame governor, rewritten since Link's Awakening (no least and most bytes): the game manager is a static object the frame task's code names, which a function fingerprint could find |
 | `build` → `game` | Persona 5 Royal's present interval at the end of a fixed pointer chain | frame rate | blocked: one build on hand, and the function that builds the chain is not located yet | checked: main d4b150b29a931cd3 (1.0.2): the chain is that of a community cheat for this build, its first pointer lies in bss; the code that makes the chain was not found | 1 | [Persona 5 Royal](../../dm/games/01005CA01580E000/README.md) | the game's own display object behind a global of main, at offsets of this build |
-| `build` → `game` | Tears of the Kingdom elapsed-time step on Android | frame rate | blocked: a new build needs its timing hooks checked | checked: Thor cave tests at the 20, 30, 60 and 120 FPS caps, 2026-11-18 | 1 | [The Legend of Zelda: Tears of the Kingdom](../../dm/games/0100F2C0115B6000/README.md) | the FPSLocker frame-step sites and the elapsed tick field are specific to this build |
 | `build` → unreviewed | 60 fps: bypass UEngine::bUseFixedFrameRate (bit 6 of [GEngine+0x9c4]) in engine tick and battle step | frame rate | unreviewed | checked: v0 main (764daf48e0d3500e369c1baffa5159d6): all 11 bit-6 checks on [GEngine+0x9c4] verified on Android (60 fps at 1.00x battle clock speed) | 1 | [DRAGON BALL: Sparking! ZERO](../../dm/games/010035F022078000/README.md) | DefaultEngine.ini enables bUseFixedFrameRate=True with FixedFrameRate=30.0; bypassing all 11 bit-6 checks routes both UpdateTimeAndHandleMaxTickRate and the 60 Hz battle step onto the native 60 fps path |
 | `build` → unreviewed | cutscene frame time from the game clock at a 60 fps target | frame rate | unreviewed | judgement | 1 | [Metroid Dread](../../dm/games/010093801237C000/README.md) | the engine's per-frame function picks the cutscene's audio clock over the game clock by a predicate at a fixed offset |
 | `build` → unreviewed | rename bUseFixedFrameRate INI lookup key to xUseFixedFrameRate | frame rate | unreviewed | judgement | 1 | [Stray](../../dm/games/010075101EF84000/README.md) | DefaultEngine.ini sets bUseFixedFrameRate=True and FixedFrameRate=30.0, overriding t.MaxFPS; renaming the INI key keeps bUseFixedFrameRate false so hle_fpslock.c unlocks 60 fps |
@@ -93,7 +91,7 @@ Every patch bound tighter than it could be: the open gaps, then the blocked, kep
 | Game | Cuts | Gates | Frame-step sites | Function-matched rules | Host rows | Binding |
 |---|---|---|---|---|---|---|
 | [Animal Crossing: New Horizons](#animal-crossing-new-horizons) | 0 | 0 | 0 | 0 | 0 | `build` |
-| [ASTRAL CHAIN](#astral-chain) | 0 | 0 | 112 | 0 | 1 | `build` → `game` ×2 |
+| [ASTRAL CHAIN](#astral-chain) | 0 | 0 | 112 | 0 | 0 | `build` → `game` |
 | [Batman: Arkham Knight](#batman-arkham-knight) | 8 | 0 | 0 | 0 | 1 | `build` → `game` ×2 |
 | [DARK SOULS: REMASTERED](#dark-souls-remastered) | 2 | 0 | 0 | 0 | 0 | `build` → `game` |
 | [Digimon Story Time Stranger](#digimon-story-time-stranger) | 1 | 0 | 0 | 0 | 0 | `build` |
@@ -130,7 +128,7 @@ Every patch bound tighter than it could be: the open gaps, then the blocked, kep
 | [The Legend of Zelda: Breath of the Wild](#the-legend-of-zelda-breath-of-the-wild) | 7 | 0 | 5 | 0 | 0 | `build` → `game` ×2 |
 | [The Legend of Zelda: Echoes of Wisdom](#the-legend-of-zelda-echoes-of-wisdom) | 0 | 0 | 0 | 0 | 1 | `build` → `game` |
 | [The Legend of Zelda: Link's Awakening](#the-legend-of-zelda-links-awakening) | 1 | 0 | 0 | 0 | 1 | `build` → `game` ×2 |
-| [The Legend of Zelda: Tears of the Kingdom](#the-legend-of-zelda-tears-of-the-kingdom) | 0 | 0 | 9 | 0 | 1 | `build` → `game` ×2 |
+| [The Legend of Zelda: Tears of the Kingdom](#the-legend-of-zelda-tears-of-the-kingdom) | 0 | 0 | 9 | 0 | 0 | `build` → `game` |
 | [Xenoblade Chronicles 3](#xenoblade-chronicles-3) | 6 | 0 | 0 | 0 | 0 | `build` → `game` |
 | [Xenoblade Chronicles X: Definitive Edition](#xenoblade-chronicles-x-definitive-edition) | 0 | 0 | 0 | 1 | 0 | `game` |
 
@@ -148,7 +146,6 @@ Every patch bound tighter than it could be: the open gaps, then the blocked, kep
 [ASTRAL CHAIN](../../dm/games/01007300020FA000/README.md), `01007300020FA000`, [patches.py](../../dm/games/01007300020FA000/patches.py).
 
 - **`build` → `game`**, frame rate, blocked: frame-step stubs have no function-matched form yet, judgement: 60 fps frame step (112 sites). The game's own clock and timers (a community 60 fps mod on the host's frame step)
-- **`build` → `game`**, frame rate, blocked: a new build needs its clock and timer hooks checked, judgement: ASTRAL CHAIN elapsed-time step on Android. The elapsed-time hook and its cinematic flag are verified for this build
 
 - **1.0.1 `main`** `4b159f0f…` ([patches.py:99](../../dm/games/01007300020FA000/patches.py#L99))
   <details><summary>112 frame-step sites</summary>
@@ -268,7 +265,6 @@ Every patch bound tighter than it could be: the open gaps, then the blocked, kep
 
   </details>
 
-  - host [loader.c:324](../../dm/host/loader.c#L324): build check
 
 ### Batman: Arkham Knight
 
@@ -1408,7 +1404,6 @@ Every patch bound tighter than it could be: the open gaps, then the blocked, kep
 [The Legend of Zelda: Tears of the Kingdom](../../dm/games/0100F2C0115B6000/README.md), `0100F2C0115B6000`, [patches.py](../../dm/games/0100F2C0115B6000/patches.py).
 
 - **`build` → `game`**, frame rate, blocked: frame-step stubs have no function-matched form yet, judgement: 60 fps frame step and render scale. The game's own timing object
-- **`build` → `game`**, frame rate, blocked: a new build needs its timing hooks checked, checked: Thor cave tests at the 20, 30, 60 and 120 FPS caps, 2026-11-18: Tears of the Kingdom elapsed-time step on Android. The FPSLocker frame-step sites and the elapsed tick field are specific to this build
 
 - **1.4.3 `main`** `277178b7…` ([patches.py:139](../../dm/games/0100F2C0115B6000/patches.py#L139))
   - frame step `+0xd5cc0`: view render size x the host render scale (1.0 = original)
@@ -1421,7 +1416,6 @@ Every patch bound tighter than it could be: the open gaps, then the blocked, kep
   - frame step `+0x3e5638`: scvtf moved into the stub at the load
   - frame step `+0xbe14a8`: swapchain argument 1 when on (FPSLocker)
   - render scale stub (the launcher offers DM_RENDER_SCALE)
-  - host [loader.c:325](../../dm/host/loader.c#L325): build check
 
 ### Xenoblade Chronicles 3
 
