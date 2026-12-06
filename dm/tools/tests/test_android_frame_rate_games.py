@@ -16,7 +16,7 @@ REPO = Path(__file__).resolve().parents[3]
 JAVA = REPO / 'android/app/src/main/java/dev/nxnative/android'
 GRADLE = REPO / 'android/app/build.gradle'
 GAMES = REPO / 'dm/games'
-VSYNC_KINDS = {'VSYNCS_I32', 'MIN_VSYNCS_I32', 'STEPS_I32', 'EXTRA_VSYNCS_U8', 'MODE_U32', 'TICKS_U32'}   # build.gradle vsyncKinds (TICKS_U32 presents in whole vsyncs)
+VSYNC_KINDS = {'vsyncs_i32', 'min_vsyncs_i32', 'extra_vsyncs_u8', 'mode_u32', 'ticks_u32'}   # build.gradle vsyncKinds (ticks_u32 presents in whole vsyncs)
 STUB = 'package dev.nxnative.android;\npublic final class BuildConfig { public static final String NX_PROFILES = ""; }\n'
 HARNESS = r'''package dev.nxnative.android;
 import java.nio.file.*;
@@ -56,10 +56,11 @@ def rows(t, key):
 
 
 def lock_kinds():
+    """{main build: [kind, ...]} of every profile's fps_lock rows (build.gradle lockKinds)"""
     kinds = {}
-    for l in (REPO / 'dm/host/hle_fpslock.c').read_text(encoding='utf-8').splitlines():
-        m = re.match(r'^\s*\{\s*"([0-9a-f]{32})",\s*"[^"]*",[^,]*,[^,]*,\s*([A-Z0-9_]+)', l)
-        if m: kinds.setdefault(m.group(1), []).append(m.group(2))
+    for t in sorted(p.parent.name for p in GAMES.glob('*/game.tsv')):
+        for c in rows(t, 'fps_lock'):
+            if len(c) > 2: kinds.setdefault(c[1].strip(), []).append(c[2].strip())
     return kinds
 
 
@@ -175,7 +176,6 @@ class ReleaseGameCaps(unittest.TestCase):
                 picked += src[i:j + 1]
             else:
                 picked.append(src[i])
-            if n == 'lockKinds': picked.append(next(l for l in src if l.startswith("new File(repo, 'dm/host/hle_fpslock.c')")))
         cols = {13: 'decoupleOf', 15: 'fpsLimitOf', 17: 'presentOnlyOf', 18: 'stepsOf', 31: 'fpsLimitMaxOf', 32: 'fpsLockerOf', 33: 'fpsLockerPlanOf', 34: 'fpsLimitMinOf',
                 35: 'fpsModesOf', 36: 'fpsPlan120Of', 41: 'fpsTargetOf', 42: 'fpsRatesOf', 47: 'fpsLockOf'}
         script = ['class GradleException extends RuntimeException { GradleException(String m) { super(m) } }', f'def repo = new File({str(REPO)!r})'] + picked
