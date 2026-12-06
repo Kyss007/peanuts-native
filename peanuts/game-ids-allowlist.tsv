@@ -15,9 +15,7 @@ dm/host/loader.c	4b159f0f7a360669738390ee8657b4f0	build of 01007300020FA000
 dm/tools/android_replay.py	040074A01BF12000	title
 dm/tools/check_thread_cuts.py	010038B015560000	title
 dm/tools/check_thread_cuts.py	01006BB00C6F0000	title
-dm/tools/lint_c.py	010015100B514000	title
 peanuts/scripts/dropped.py	0400486024DEC000	title
-peanuts/scripts/issue_forms.py	010015100B514000	title
 scripts/wiki_games_table.py	040015100B514001	title
 scripts/wiki_games_table.py	0400380020056000	title
 scripts/wiki_games_table.py	0400486024DEC000	title
