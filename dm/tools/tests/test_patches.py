@@ -79,6 +79,18 @@ class Registry(unittest.TestCase):
             self.assertTrue(any(getattr(m, 'BINDING', None) for p, m in MODS.items() if p == where or p.parent == where and p.name in GAME_FILES),
                             f'{where}: no BINDING (docs/agents/game-patches.md, "Binding")')
 
+    def test_game_code_files_hold_only_code(self):
+        # a game's tables are patches.tsv rows (data a build kit could carry); its patches.py keeps code only: FRAME_STEP functions, and a table it computes (VARIANT_CUTS read
+        # from a rows file). A literal table there belongs in patches.tsv (dm/games/README.md)
+        for p in MODS:
+            if p.name != 'patches.py' or p.parent.parent != REPO / 'dm/games': continue
+            for n in ast.parse(p.read_text(encoding='utf-8')).body:
+                names = [t.id for t in (n.targets if isinstance(n, ast.Assign) else []) if isinstance(t, ast.Name)]
+                for k in names:
+                    self.assertNotIn(k, ('CUTS', 'OBS', 'CAPABILITIES', 'MATCH_CUTS'), f'{p}: {k} is data: its rows go in patches.tsv')
+                    if k == 'VARIANT_CUTS':
+                        with self.assertRaises(ValueError, msg=f'{p}: a literal VARIANT_CUTS is data: its rows go in patches.tsv'): ast.literal_eval(n.value)
+
     def test_unreviewed_goals_stay_in_a_games_own_build_bound_patches(self):
         e = {'what': 'a cut', 'now': 'build', 'goal': 'unreviewed', 'purpose': 'memory', 'why': 'found at bring-up'}
         self.assertIsNone(docs_patches.binding_error(e, own=True))
@@ -355,13 +367,14 @@ class RewriteKey(unittest.TestCase):
         for bid, m in builds_of(gid).items():
             if m in ('main', 'sdk'): (tmp / m).write_bytes(b'NSO0' + bytes(0x3c) + bytes.fromhex(bid))
         got = nsp.patch_files(REPO, tmp, ['main', 'sdk'])
-        self.assertEqual(got, [REPO / 'dm/tools/sdk_patches.py', REPO / 'dm/games' / gid / 'patches.py'])
+        own = [REPO / 'dm/games' / gid / 'patches.tsv', REPO / 'dm/games' / gid / 'patches.py']   # its main's cuts (data) and frame step (code)
+        self.assertEqual(got, [REPO / 'dm/tools/sdk_patches.py'] + own)
         (tmp / 'main').write_bytes(b'NSO0' + bytes(0x3c) + bytes(16)); (tmp / 'sdk').write_bytes(b'NSO0' + bytes(0x3c) + bytes(16))
         sdk_wide = REPO / 'dm/tools/sdk_patches.py'   # its SDK-wide MATCH_CUTS apply to any build, so it always counts
         self.assertEqual(nsp.patch_files(REPO, tmp, ['main', 'sdk']), [sdk_wide])   # an unregistered build: no game's patch file counts
-        self.assertEqual(nsp.patch_files(REPO, tmp, ['main', 'sdk'], gid), [sdk_wide, REPO / 'dm/games' / gid / 'patches.py'])
+        self.assertEqual(nsp.patch_files(REPO, tmp, ['main', 'sdk'], gid), [sdk_wide] + own)
         g = game.load(gid)
-        self.assertNotIn(REPO / 'dm/games' / gid / 'patches.py', nsp.profile_files(g))   # only the rewrite step reads it
+        for p in own: self.assertNotIn(p, nsp.profile_files(g))   # only the rewrite step reads them
 
     def test_patch_files_of_a_provisional_profile(self):
         spec = importlib.util.spec_from_file_location('build_ipa_from_nsp', REPO / 'scripts/build_ipa_from_nsp.py')
