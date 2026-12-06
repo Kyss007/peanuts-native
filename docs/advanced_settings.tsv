@@ -76,6 +76,7 @@ DM_DIRTY_FAULT_RUN_KB	developer	Game			text			both
 DM_DISPLAY_NAME	internal	Game			text			both						Mac or iOS only
 DM_DRS	developer	Graphics			text			both						
 DM_DRS_BACKOFF	developer	Graphics			text			both						
+DM_DRS_FLOOR_ROWS	developer	Graphics			text			both						
 DM_DRS_SLACK	developer	Graphics			text			both						
 DM_DYNAMIC_RESOLUTION	developer	Game			text			both						
 DM_ENTITLEMENTS	developer	Diagnostics			text			both						
