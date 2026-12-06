@@ -344,13 +344,25 @@ static int ue_rows(const module_t *m, lock_t *out, int *missing) {
 }
 
 // The running main's engine limiters, found once: by the first present (dm_fps_lock_tick) or by the graphics layer's present cap, which may ask first (dm_fps_lock_engine, from the acquire)
-#define NROWS (NLOCKS + 4 + NSTEPS)
+#define NROWS (NLOCKS + FPL_MAX_ROWS + 4 + NSTEPS)
 static lock_t ue[3], target_lock, steps[NSTEPS > 0 ? NSTEPS : 1]; static const lock_t *rows[NROWS]; static int nrow, nier, ue_missing; static uint8_t *base; static uint32_t display;
 static pthread_once_t g_found = PTHREAD_ONCE_INIT;
+static struct fpl_rows g_fpl; static lock_t prof_lock[FPL_MAX_ROWS];   // the profile's rows (lock_find): their names stay in g_fpl
+_Static_assert(FPL_FPS_F32 == FPS_F32 && FPL_VSYNCS_I32 == VSYNCS_I32 && FPL_MS_F32 == MS_F32 && FPL_FPS_I32 == FPS_I32 && FPL_TICKS_U32 == TICKS_U32 && FPL_SECS_F32 == SECS_F32 &&
+               FPL_MODE_U32 == MODE_U32 && FPL_FPS_F64 == FPS_F64 && FPL_MIN_VSYNCS_I32 == MIN_VSYNCS_I32 && FPL_STEPS_I32 == STEPS_I32 && FPL_EXTRA_VSYNCS_U8 == EXTRA_VSYNCS_U8,
+               "fpslocker_rows.h fpl_parse numbers the kinds as lock_t does");
 static void lock_find(void) {
     for (int i = 0; i < g_nmod; i++) if (!strcmp(g_mod[i].name, "main")) {
         for (int k = 0; k < (int)(sizeof k_nier_dr / sizeof *k_nier_dr); k++) if (!strcmp(g_mod[i].build_id, k_nier_dr[k].build)) { base = g_mod[i].base; nier = 1; display = k_nier_dr[k].display; }
         for (int k = 0; k < NLOCKS; k++) if (!strcmp(g_mod[i].build_id, k_locks[k].build)) { rows[nrow++] = &k_locks[k]; base = g_mod[i].base; }
+        int nl = fpl_parse(getenv("DM_FPS_LOCK_ROWS"), g_mod[i].build_id, &g_fpl);   // the profile's rows of this build, in the profile's order
+        if (nl < 0) LOG("[RED] main: DM_FPS_LOCK_ROWS: a malformed engine frame-limit row (fps_lock); none applied");
+        for (int k = 0; k < nl; k++) {
+            const struct fpl_row *P = &g_fpl.row[k];
+            prof_lock[k] = (lock_t){ g_mod[i].build_id, P->what, P->ptr_off, P->field, P->kind, P->copies, P->scale, P->nderef, {P->deref[0], P->deref[1], P->deref[2]} };
+            rows[nrow++] = &prof_lock[k]; base = g_mod[i].base;
+        }
+        if (nl > 0) LOG("main: %d engine frame-limit row%s of the profile for build %s (fps_lock)", nl, nl == 1 ? "" : "s", g_mod[i].build_id);
         if (target_row(&g_mod[i], &target_lock)) { rows[nrow++] = &target_lock; base = g_mod[i].base; }
         int nue = ue_rows(&g_mod[i], ue, &ue_missing);
         for (int k = 0; k < nue; k++) { rows[nrow++] = &ue[k]; base = g_mod[i].base; }
