@@ -1094,7 +1094,7 @@ Every patch bound tighter than it could be: the open gaps, then the blocked, kep
 
 ### Paper Mario: The Thousand-Year Door
 
-[Paper Mario: The Thousand-Year Door](../../dm/games/0100ECD018EBE000/README.md), `0100ECD018EBE000`, [patches.tsv](../../dm/games/0100ECD018EBE000/patches.tsv), [patches.py](../../dm/games/0100ECD018EBE000/patches.py).
+[Paper Mario: The Thousand-Year Door](../../dm/games/0100ECD018EBE000/README.md), `0100ECD018EBE000`, [patches.tsv](../../dm/games/0100ECD018EBE000/patches.tsv).
 
 - **`build` → `game`**, frame rate, blocked: frame-step stubs have no function-matched form yet, judgement: frame step floor 2 → 1 vsync, and its frame step. The game's own clock floor and step
 
