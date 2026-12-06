@@ -414,11 +414,11 @@ Every patch bound tighter than it could be: the open gaps, then the blocked, kep
 
 ### Hyrule Warriors: Age of Calamity
 
-[Hyrule Warriors: Age of Calamity](../../dm/games/01002B00111A2000/README.md), `01002B00111A2000`, [patches.py](../../dm/games/01002B00111A2000/patches.py).
+[Hyrule Warriors: Age of Calamity](../../dm/games/01002B00111A2000/README.md), `01002B00111A2000`, [patches.tsv](../../dm/games/01002B00111A2000/patches.tsv).
 
 - **`build` → `game`**, frame rate, blocked: frame-step stubs have no function-matched form yet, judgement: 60 fps frame step: the KIDS frame task and frame-rate block. The game's own frame code; only the host's frame-step state page is shared. Fire Emblem: Three Houses and Taiko Risshiden V DX run on KTGL too, with other frame code
 
-- **1.3.0 `main`** `c3cf52bf…` ([patches.py:182](../../dm/games/01002B00111A2000/patches.py#L182))
+- **1.3.0 `main`** `c3cf52bf…` ([patches.tsv:18](../../dm/games/01002B00111A2000/patches.tsv#L18))
   - frame step `+0x857d7c`: scene timeline frame advance: once a 1/30 s tick of game time (state +0x14; target 0 = every update)
   - frame step `+0x857da0`: scene timeline frames left: counted once a 1/30 s tick of game time (state +0x14; target 0 = every update)
   - frame step `+0x8d94b0`: KTGL device config present interval: 1 above a 30 fps cap, else the game's 2 (state page target fps)
