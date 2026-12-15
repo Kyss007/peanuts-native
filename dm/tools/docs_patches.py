@@ -263,6 +263,8 @@ OPTION_LEDGER = [   # (title ID, row, entry)
      'retire': 'replay: the draw that needs the pass ended at a kept game barrier, found by bar_hazard itself, for every game'}),
     ('0100A6301214E000', 'DM_VK_TU_FLUSHALL', {'class': 'choice', 'what': "TU_DEBUG=flushall for Turnip: its caches flushed after every draw (GameActivity.settingsEnv; vka_dev.c logs it)",
      'why': "a player option since 2026-12-09, no longer recommended on Turnip: the water and effect draws that read the depth their own pass wrote are split from that pass for every game since #2082 (vka_dfeed_split), the cause the option's full flush stood in for; the runs that showed the bloom orbs predate it. Not rerun on a phone (owner decision 2026-12-09); the game note says to turn the option on if the orbs come back"}),
+    ('0100F4C009322000', 'DM_P3_NO_DOF', {'class': 'choice', 'what': "an option_patch word that lets agl's depth of field draw return at once (main+0x103f678): no blur before or behind the captain",
+     'why': "a look some players want; the game draws its blur without it"}),
     ('0100F4C009322000', 'DM_VK_TU_LATE_PREAMBLE', {'class': 'repair', 'what': "IR3_SHADER_DEBUG=noearlypreamble for Turnip: no early shader preambles (GameActivity.settingsEnv; vka_dev.c logs it)",
      'why': "on the Adreno 722 with Turnip Duo v5.1 the interface's four-part boxes are torn at their corners, another way each frame, with early preambles, and whole without; the constant buffers are right and steady. The cause in the driver is not found",
      'retire': "a Turnip build that draws the title menu's boxes whole with the option off"}),

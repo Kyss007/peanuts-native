@@ -1,33 +1,56 @@
 # Pikmin 3 Deluxe (`0100F4C009322000`)
 
 Update 1.2.0 (`v327680`). A **32-bit** (AArch32) game: `main.npdm` flags 0x04.
-Prepare translates its modules with the a32 translator (`dm/tools/a32`) and the
-app's host runs them through `dm/host/a32`. Modules `main`, `subsdk0` and `sdk`
+Prepare translates its modules with the a32 translator ([`dm/tools/a32`](../../tools/a32/README.md))
+and the app's host runs them through `dm/host/a32`. Modules `main`, `subsdk0` and `sdk`
 (a full 32-bit SDK).
 
-Status (2026-12-15, Retroid Pocket Duo, Turnip Duo v5.1): in gameplay. Title, menus,
-a new story file, the opening movie with its captions and sound (H.264 and AAC), and
-the first level were played, about four minutes of it, with no crash. 30 fps in
-the movie and the level, 15 to 17 fps on the title and its menus, where the game's own
-threads take the time. The text is English (the default language).
+## Status
 
-Open:
-- Window panes of the layouts (button prompts, dialogs, the squad counter's plates)
-  show the wrong part of their texture in a corner piece in some frames and not in others.
-- Nine shaders the title asks for are not in the tables: vertex 9cdee3743ebb2063,
-  c38cba2c0d3e6c99, 173a128d62ef07f4, 189f696c05a84396, c0ce133e8ea10fa9; pixel
-  3b8febb20b943b95, c0651b8a59ea1a43, 214c788398d72da0, 76460aa489f3e297. The logo is
-  missing on the main menu; whether they are its shaders is not known.
-- Not run yet: the phone's own Prepare of this game, German, the system driver.
+Playable on one phone. Title, menus, movies with sound, story mode (the first areas, several sessions) and missions
+were played. 30 fps, the game's own rate, on the title and in play; heavier scenes can drop below it. Stick to picture:
+110 ms median (99 to 124, 13 tries). The text is English (the default language).
 
-The shader library is built from the tables here: 10,638 shaders (3 compute, 40
-geometry, 3,848 vertex, 6,747 pixel), split from the BNSH / BAHS in the RomFS and
-main. The pack was built with `scripts/pack_android.py`.
+60 and 120 fps: not offered. The game's logic runs once per frame with constants made for 30 fps, so a higher rate alone
+speeds the game up.
+
+## Tested on
+
+2026-12-15, Retroid Pocket Duo (Adreno 722, 8 GB, Android 16), Turnip Duo v5.1 (Mesa 27.0.0-devel). The pack was built on
+a PC with `scripts/pack_android.py`. The head build ran the smoke route, the story's first minutes and the menus: 30 fps,
+no crash, 1.8 GB of memory (PSS) in the first area. The longer play sessions were on builds before it.
+
+## Builds
+
+| Update | Version | `main` | State |
+|---|---|---|---|
+| 1.2.0 | `v327680` | `d467f5ad367bbee88c51f8c468143cf2` | plays; the package the shader tables come from |
+
+The base game and other updates are not listed and were not tried.
+
+## Open
+
+- The phone's own Prepare of this game: not run from start to end.
+- Saving in story mode: no story save was seen yet, the play so far ended before the first one.
+- Qualcomm's driver since the rendering fixes.
+- German and the other languages, co-op, later areas, a run of an hour or more, the memory peak.
 
 ## What it needs
 
 | Setting | Where | Why |
 |---|---|---|
 | `modules main subsdk0 sdk` | [`game.tsv`](game.tsv) | `main` imports from all three |
+| `baseline 4` | `game.tsv` | the current defaults; stick to picture went from 155 to 110 ms |
+| `option DM_VK_TU_LATE_PREAMBLE` | `game.tsv`, on by default on Turnip | corners of buttons, dialogs and plates were torn ([entry](../../../peanuts-docs/reference/rendering.md#interface-boxes-torn-at-their-corners-changing-each-frame-android-turnip)) |
+| `option DM_P3_NO_DOF` | `game.tsv`, off by default | No depth of field: agl's blur draw (main+0x103f678) returns at once |
 | `romfs_marker System` | `game.tsv` | provisional, not checked against the RomFS (only the iOS build reads it) |
 | memory rows | `game.tsv` | the 64-bit layout's defaults; the 32-bit host lays out its own regions below 4 GB and does not read them |
+
+The shader library is built from the tables here: 11,159 shaders (3 compute, 46
+geometry, 4,047 vertex, 7,063 pixel), split from the BNSH / BAHS in the RomFS and
+main.
+
+## Found on this game
+
+- [Light maps that go black after four seconds out of use](../../../peanuts-docs/reference/rendering.md#light-maps-that-go-black-after-four-seconds-out-of-use-android)
+- [Interface boxes torn at their corners](../../../peanuts-docs/reference/rendering.md#interface-boxes-torn-at-their-corners-changing-each-frame-android-turnip)
