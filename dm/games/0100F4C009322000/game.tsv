@@ -7,6 +7,7 @@ pad_layout	full
 build	v327680	1.2.0	main=d467f5ad367bbee88c51f8c468143cf2	subsdk0=08017c1724547bca2faf28e22598d22a	sdk=189f7f5188482508612f96a2daae5d9b
 package	v327680
 shader_versions	v327680
+baseline	4
 modules	main subsdk0 sdk
 mem_reserve	0xe0000000
 mem_alias	0x10000000
