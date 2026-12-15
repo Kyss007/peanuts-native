@@ -16,9 +16,11 @@ speeds the game up.
 
 ## Tested on
 
-2026-12-15, Retroid Pocket Duo (Adreno 722, 8 GB, Android 16), Turnip Duo v5.1 (Mesa 27.0.0-devel). The pack was built on
-a PC with `scripts/pack_android.py`. The head build ran the smoke route, the story's first minutes and the menus: 30 fps,
-no crash, 1.8 GB of memory (PSS) in the first area. The longer play sessions were on builds before it.
+2026-12-15, Retroid Pocket Duo (Adreno 722, 8 GB, Android 16), Turnip Duo v5.1 (Mesa 27.0.0-devel). The
+phone's own Prepare made the pack from a `.nup`: 9 min for the code, 1 min for the split, 1 min for the shaders, and the
+code is byte-identical to a PC's (`scripts/pack_android.py`). That pack ran the smoke route: 30 fps, no crash. The
+story's first minutes and the menus ran with the PC's pack, 1.8 GB of memory (PSS) in the first area. The longer play
+sessions were on builds before it.
 
 ## Builds
 
@@ -30,7 +32,7 @@ The base game and other updates are not listed and were not tried.
 
 ## Open
 
-- The phone's own Prepare of this game: not run from start to end.
+- The phone's own Prepare on another phone, and from an unpacked dump folder.
 - Saving in story mode: no story save was seen yet, the play so far ended before the first one.
 - Qualcomm's driver since the rendering fixes.
 - German and the other languages, co-op, later areas, a run of an hour or more, the memory peak.
