@@ -16,3 +16,7 @@ sys_resource	0x0
 shader_note	Pikmin 3 Deluxe shaders
 # provisional: not checked against the RomFS (only the iOS build reads it)
 romfs_marker	System
+# Turnip's early preambles tear the interface's boxes at their corners, another way each frame (peanuts-docs/reference/rendering.md "Interface boxes torn at their
+# corners"; Retroid Pocket Duo, Adreno 722, Turnip Duo v5.1, 2026-12-15). Qualcomm's driver does not read the line
+option	DM_VK_TU_LATE_PREAMBLE	Interface fix	Draws the corners of buttons, dialogs and plates right. Turnip only. Restart the game to apply.	restart
+recommend	driver.id=18	option.DM_VK_TU_LATE_PREAMBLE=on
