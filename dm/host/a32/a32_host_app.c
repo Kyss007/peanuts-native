@@ -139,6 +139,7 @@ const char *a32_force_name64(const char *n32) {
         if (n32[i] >= '0' && n32[i] <= '9') { size_t k = 0; while (i < len && n32[i] >= '0' && n32[i] <= '9') k = 10 * k + (size_t)(n32[i++] - '0'); i += k; continue; }
         if (strchr("jyix", n32[i])) pos[np++] = (int)i;
         i++;
+        if (n32[i - 1] >= 'a' && n32[i - 1] <= 'z' && n32[i - 2] == 'L') while (n32[i] >= '0' && n32[i] <= '9') i++;   /* L<type><number>E: a template's number, no length */
     }
     if (!np) return NULL;
     char buf[1024];
@@ -261,6 +262,8 @@ static void *thunk_for(uint32_t fn, const char *name) {
     pthread_mutex_unlock(&g_thunk_mu);
     return a32_thunk(i);
 }
+
+static uint32_t thunk_guest(int i) { return g_thunk_fn[i]; }   /* 0 for one not given; written before the thunk's address leaves thunk_for */
 
 static void *guest_code(const char *name) { uint32_t a = sym_narrowed(name); return a ? (void *)(uintptr_t)a : NULL; }   /* dm_guest_code */
 
@@ -443,15 +446,16 @@ void a32_app_preload(const char *dir, const char **names, int n) {
         if (!strcmp(g_rt.mods[i].name, "sdk")) dm_sdk_image((const void *)(uintptr_t)g_rt.mods[i].base, g_rt.mods[i].size);
     guest_sym_fallback = sym_fallback;
     a32_bridge_set_fn_hook(callback_thunk);
+    a32_bridge_set_thunk_guest(thunk_guest);
     guest_thread_enter_hook = thread_enter;
     guest_thread_stack_hook = low_stack;
     dm_guest_ptr4 = 1; dm_guest_code = guest_code;
     extern void *(*dm_guest_low_alloc)(size_t), *(*dm_guest_low_map)(size_t); extern void (*dm_guest_low_free)(void *); extern void *(*dm_guest_entry_hook)(void (*)(void *));
     dm_guest_low_alloc = guest_malloc; dm_guest_low_map = low_stack; dm_guest_low_free = guest_free; dm_guest_entry_hook = guest_entry;
-    /* the largest that fits first: a game sizes its heaps by what GetInfo says it has (Pikmin 3 Deluxe asks 0x60900000 + 0x3400000) */
-    static const uint32_t heaps[] = {0x80000000u, 0x70000000u, 0x68000000u, 0x50000000u, 0x38000000u, 0x28000000u, 0x18000000u};
-    for (size_t i = 0; i < sizeof heaps / sizeof *heaps; i++)
-        if (!a32_os_init(&g_os, &g_rt, heaps[i], 0x8000000u, 0x4000000u)) return;
+    /* The largest that fits, up to the 2 GB a 32-bit game's heap region has on a console: a game sizes its heaps by what GetInfo says it has (Pikmin 3 Deluxe asks 0x60900000
+       + 0x3400000; Luigi's Mansion 2 HD all of it, and needs more than 1,664 MB for the clips of its guide) */
+    for (uint32_t heap = 0x80000000u; heap >= 0x18000000u; heap -= 0x2000000u)
+        if (!a32_os_init(&g_os, &g_rt, heap, 0x8000000u, 0x4000000u)) return;
     die("a32: no room below 4 GB for the heap");
 }
 
