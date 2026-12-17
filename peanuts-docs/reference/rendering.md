@@ -718,7 +718,7 @@ The replay on Metal (`engine/gfx/nvn/nvn_mtl.m`) and the Vulkan and OpenGL layer
 - **Symptom:** the pieces of an interface's four-part boxes (buttons, dialogs, plates) show the wrong part of their texture, and another wrong part in the next frame, on a still screen. Whole on Qualcomm's driver.
 - **Cause:** Turnip's early preambles, the part of a shader its compiler moves ahead of the draw to load constants. The game's data is right: every constant buffer those draws bind was the same over 14 frames and the same again when its submission had completed, and the vertex shader run on the host with those buffers gives a whole box. With `IR3_SHADER_DEBUG=noearlypreamble` the boxes are whole; with `nouboopt` alone, or with every function variable of the shader initialized, they stay torn. What the early preamble reads wrong inside the driver is not known.
 - **Fix:** per game, a workaround, off unless a profile's game option sets it: `DM_VK_TU_LATE_PREAMBLE=1` (restart) makes the launcher add `IR3_SHADER_DEBUG=noearlypreamble` (`GameActivity` `settingsEnv`), as `DM_VK_TU_FLUSHALL` does with `TU_DEBUG`. A preamble then runs at its usual place.
-- **Found on:** Pikmin 3 Deluxe (`0100F4C009322000`), Retroid Pocket Duo (Adreno 722, Turnip Duo v5.1, Mesa 27.0.0-devel, 2026-12-15). Other GPUs and games were not looked at.
+- **Found on:** Pikmin 3 Deluxe (`0100F4C009322000`), Retroid Pocket Duo (Adreno 722, Turnip Duo v5.1, Mesa 27.0.0-devel, 2026-12-15); New Super Mario Bros. U Deluxe (`0100EA80032EA000`), the same phone and driver (cards, buttons, coins), 2026-12-17: whole with the option, and whole on Qualcomm's driver without it. Other GPUs were not looked at.
 
 ### Decals reading depth that holds only some 16-pixel tiles (Android, Turnip)
 
@@ -2029,7 +2029,15 @@ On the Retroid Pocket Flip 2, PurpleVK T30 (`git-62ac221a33`) reports a 33.11 ns
 - **Symptom:** (Android, Adreno) every pass over a full-screen target costs about twice the GPU time it should, and a whole clear of a 1920x1080 RGBA8 target takes 0.6 ms. The log has `UBWC_RAWVIEW: a 1920x1080 image of format 37 made uncompressed (its view list holds another texel layout)`, and `$DM_TEMP/vk_view_formats.txt` holds a pair of that size. The first run, before the pair is learned, is faster than the next ones.
 - **Cause:** the game makes a texture of another format over the memory of a target it no longer uses. The host learned the pair ([Textures of two formats over one image](#textures-of-two-formats-over-one-image-on-the-vulkan-replay)), so **every** image of that format and size was made without UBWC, not only the one over that memory.
 - **Fix:** the profile key `tex_alias_formats separate` (`DM_VK_ALIAS_LEARN=0` for one run) gives such textures an image each and learns nothing from them. Only for a game that never reads one texture's content through the other: compare the picture with and without it. Views the game asks for in another format are learned as before. A file written before the key was set still holds the pair: delete it.
-- **Found on:** [New Super Mario Bros. U Deluxe](../../games/0100EA80032EA000/README.md): level 1-1 on a Retroid Pocket Duo (Adreno 722, Turnip) went from 15.7 to 7.9 ms of GPU time a frame, 53 to 60 fps.
+- **Found on:** New Super Mario Bros. U Deluxe (`0100EA80032EA000`): level 1-1 on a Retroid Pocket Duo (Adreno 722, Turnip) went from 15.7 to 7.9 ms of GPU time a frame, 53 to 60 fps.
+
+### Every level load of a 32-bit game stands still for seconds (Android)
+
+- **Symptom:** (Android, 32-bit games) the picture stops for up to 8 s when a level starts or ends. The `[longframe]` line has nearly all of it in `give-back` or `pool placement`, and `placed memory: … placements` counts thousands of `lines of /proc/self/maps a read`.
+- **Cause:** placing a memory pool and giving it back need the range's protections, which the host takes from a snapshot of `/proc/self/maps` as long as nothing there changed. The snapshot covered the 64-bit games' memory block. A 32-bit game's regions lie outside it, below 4 GB, so every pool read the whole text for a snapshot it could not use, and then the text again: about 6 ms for a pool of 8 KB, and a level has hundreds.
+- **Fix:** general, every 32-bit game: `svc_guest_space` (`hle_svc.c`) gives the snapshot (`snap_read`, `vka_mem.c`) the range below 4 GB. A range that still lies outside is named in a `[RED]` line.
+- **Measured:** New Super Mario Bros. U Deluxe, Retroid Pocket Duo (Adreno 722, Turnip), 3,328 placements: 19.0 s of reading before, 0.2 s after; the longest frame of a session with several levels 7,977 ms before, 268 ms after.
+- **Found on:** New Super Mario Bros. U Deluxe (`0100EA80032EA000`), 2026-12-17.
 
 ### Refracting materials flat green through a shared image of two formats (Android)
 
