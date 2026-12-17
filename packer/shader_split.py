@@ -360,18 +360,22 @@ def bahs_shaders(d, label):
     return out
 
 def sead_prim_shaders(d, label):
-    """sead's primitive drawer for NVN2 (Lib/sead/primitive_renderer/primitive_drawer_nvn2_shader.bin, Donkey Kong Bananza): four u32 offsets (vertex control section,
-    pixel control section, vertex code area, pixel code area); each control section names its own length (+0x30) and its code area's (+0x44)"""
+    """sead's primitive drawer (NVN2: Lib/sead/primitive_renderer/primitive_drawer_nvn2_shader.bin, Donkey Kong Bananza; NVN: System/PrimitiveRenderer/primitive_drawer_nvn_shader.bin, New Super
+    Mario Bros. U Deluxe): four u32 offsets (vertex control section, pixel control section, vertex code area, pixel code area); each control section names its own length (NVN2 +0x30, NVN +0x20)
+    and its code area's (+0x44, +0x704)"""
     if len(d) < 0x10: return []
     offs = struct.unpack_from('<4I', d)
     out = []
     for st, c, k in (('vs', offs[0], offs[2]), ('ps', offs[1], offs[3])):
-        if not (0x10 <= c and c + 0x48 <= len(d) and nvn2_ctl(d[c:c + 0x48])): return []
-        own = struct.unpack_from('<I', d, c + 0x30)[0]
+        if not (0x10 <= c and c + 0x48 <= len(d) and d[c:c + 4] == CTL_MAGIC): return []
+        nvn2 = nvn2_ctl(d[c:c + 0x48])
+        own = struct.unpack_from('<I', d, c + (0x30 if nvn2 else 0x20))[0]
         ctl = d[c:c + max(own, 0x48)]
-        n = struct.unpack_from('<I', ctl, 0x44)[0]
+        if not nvn2 and not 0x708 <= own == len(ctl): return []
+        n = struct.unpack_from('<I', ctl, 0x44 if nvn2 else 0x704)[0]
         code = d[k:k + n]
-        if len(code) != n or nvn2_stage(ctl, code) != st or check(label, st, ctl, code): return []
+        if len(code) != n or not nvn2 and (n < 0x80 or code[:4] != GFX_MAGIC): return []
+        if (nvn2_stage(ctl, code) if nvn2 else sph_stage(code)) != st or check(label, st, ctl, code): return []
         out.append((f'{label}#SEADPRIM@{c:#x}', st, ctl, code))
     return out
 
