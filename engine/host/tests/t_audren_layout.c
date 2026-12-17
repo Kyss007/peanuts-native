@@ -261,10 +261,32 @@ static void test_a32_list(void) {
     for (int s = 0; s < SAMPLES; s++) assert(out[2 * s] == 100 + s && out[2 * s + 1] == -100 - s);
     printf("a32 command list: ok\n");
 }
+// The 32-bit SDK 4.4.0 (New Super Mario Bros. U Deluxe): the same list header, the SDK 6 command header, and DeviceSink of ID 0xf and 0x128 bytes with the input indices as bytes at
+// +0x120 (sdk+0x1b9564). Its ID 0x10 is another command, which is in the list here: taken as the sink it has no inputs, and the game was silent
+static void test_a32_list_sdk4(void) {
+    dm_guest_ptr4 = 1;
+    int32_t *m = mmap((void *)0x20000000, sizeof mix, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0); assert(m != MAP_FAILED && (uintptr_t)m < 0x100000000ull);
+    for (int s = 0; s < SAMPLES; s++) { m[2 * SAMPLES + s] = 100 + s; m[5 * SAMPLES + s] = -100 - s; }
+    memset(list, 0, sizeof list);
+    *(uint32_t *)(list + 4) = NCMD; *(uint32_t *)(list + 8) = (uint32_t)(uintptr_t)m; *(uint32_t *)(list + 0xc) = NMIX; *(uint32_t *)(list + 0x10) = SAMPLES; *(uint32_t *)(list + 0x14) = 48000;
+    uint8_t *q = list + 0x18;
+    for (int i = 0; i < NCMD - 2; i++) q = put(q, 4, 6, 0x34);
+    q = put(q, 4, 0x10, 0x130);
+    uint8_t *sink = q; q = put(q, 4, 0xf, 0x128);
+    *(uint32_t *)(sink + 0x11c) = 2; sink[0x120] = 2; sink[0x121] = 5;
+    int16_t out[FRAME_MAX * 2] = {0};
+    for (int frame = 0; frame < 2; frame++) {   // the layout is found once and kept
+        memset(out, 0, sizeof out);
+        assert(capture(&g_ar[0], list, (size_t)(q - list), out) == SAMPLES);
+        for (int s = 0; s < SAMPLES; s++) assert(out[2 * s] == 100 + s && out[2 * s + 1] == -100 - s);
+    }
+    printf("a32 command list, SDK 4: ok\n");
+}
 
 int main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1], "--a32")) { test_a32_list(); return 0; }
     { pid_t pid = fork(); assert(pid >= 0); if (!pid) { test_a32_list(); fflush(stdout); _exit(0); } int st; assert(waitpid(pid, &st, 0) == pid && WIFEXITED(st) && !WEXITSTATUS(st)); }
+    { pid_t pid = fork(); assert(pid >= 0); if (!pid) { test_a32_list_sdk4(); fflush(stdout); _exit(0); } int st; assert(waitpid(pid, &st, 0) == pid && WIFEXITED(st) && !WEXITSTATUS(st)); }
     test_a32_decoders();
     test_two_renderers();   // PEANUTS
     test_renderer_blocks();
