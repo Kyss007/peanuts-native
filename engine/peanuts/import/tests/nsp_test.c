@@ -415,6 +415,19 @@ static void test_whole_base(const FxGame *g) {
     free(a); sect_close(&s);
 }
 
+// the same update, damaged: its relocation claims data of the patch, which has no subsection table to read it with (the case is Filip722's, #3359). Refused when it opens
+static void test_whole_base_damaged(const FxKeys *k, const FxGame *plain, const char *dir) {
+    FxGame g = *plain; FxNca n; memset(&n, 0, sizeof n); FxSec *S = &n.sec[1]; uint8_t build[32]; Sect s;
+    FxBuf virt = { .n = FX_HASH + g.bimg.n }; FxSeg all = { .v = 0, .len = virt.n, .b = 0 };
+    fx_exefs(&n.sec[0], build); S->present = 1; S->fs_type = NX_FS_ROMFS; S->crypt = 4; S->data_off = FX_HASH; fx_patch(&virt, &all, 1, S);
+    fx_w32(S->body.p + S->roff + 0x4000 + 0x10 + 16, 1);
+    snprintf(g.upd, sizeof g.upd, "%s/same-damaged.nsp", dir); fx_title(k, g.upd, TID + 0x800, TID, 1, 0x20000, &n, 0, 0, 0);
+    int open = sect_open(&s, &g, 0);
+    CHECK(open && strstr(nximport_last_error(), "patch data without a subsection table"), "a relocation into a patch that carries nothing: refused, \"%s\"", nximport_last_error());
+    if (!open) sect_close(&s);
+    free(n.sec[0].body.p); free(S->body.p);
+}
+
 int main(void) {
     const char *td = getenv("TMPDIR"); char dir[500], keys[600], wrong[600], spec[1300], nup[700]; FxKeys k, kw; FxGame plain, comp, card, same;
     snprintf(dir, sizeof dir, "%s/nsp_test-XXXXXX", td && *td ? td : "/tmp");
@@ -433,6 +446,7 @@ int main(void) {
     test_host(&comp, "lz4", dir);
     fx_update_same = 1; fx_game(&k, dir, "same", TID, 0, 0, &same); fx_update_same = 0;
     test_whole_base(&same);
+    test_whole_base_damaged(&k, &plain, dir);
     test_host(&same, "same", dir);
     printf("2 the host, a base on a card (XCI) and the fd:<n>/<name> form\n");
     snprintf(spec, sizeof spec, "nsp:%s|%s", card.base, card.upd);
