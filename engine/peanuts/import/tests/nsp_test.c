@@ -403,8 +403,20 @@ static void test_stub_base(const FxKeys *k, const FxGame *plain, const char *dir
             "an update that maps ranges of the base, over a base with no RomFS: refused, not as a damaged file, \"%s\"", nximport_last_error()); }
 }
 
+// an update that changes the program only: its RomFS section is one relocation of the whole base section, and its subsection table is empty (0 bytes, 0 entries)
+static void test_whole_base(const FxGame *g) {
+    Sect s; printf("1 the importer alone, an update that carries no RomFS data\n");
+    int open = sect_open(&s, g, 0);
+    CHECK(!open, "it opens over its base (%s)", nximport_last_error());
+    if (open) return;
+    const NxBktr *b = s.upd.sec[s.sec].bktr; uint8_t *a = malloc(g->uimg.n);
+    CHECK(b->nr == 1 && !b->r[0].patch, "its one relocation is the base's whole section");
+    CHECK(!nx_sec_read_tc(&s.upd, s.sec, FX_HASH, a, g->uimg.n, NULL) && !memcmp(a, g->bimg.p, g->uimg.n), "and the data level read through it is the base's, byte for byte");
+    free(a); sect_close(&s);
+}
+
 int main(void) {
-    const char *td = getenv("TMPDIR"); char dir[500], keys[600], wrong[600], spec[1300], nup[700]; FxKeys k, kw; FxGame plain, comp, card;
+    const char *td = getenv("TMPDIR"); char dir[500], keys[600], wrong[600], spec[1300], nup[700]; FxKeys k, kw; FxGame plain, comp, card, same;
     snprintf(dir, sizeof dir, "%s/nsp_test-XXXXXX", td && *td ? td : "/tmp");
     if (!mkdtemp(dir)) { perror(dir); return 2; }
     snprintf(keys, sizeof keys, "%s/prod.keys", dir); snprintf(wrong, sizeof wrong, "%s/other.keys", dir);
@@ -419,6 +431,9 @@ int main(void) {
     test_importer(&comp, "a compressed base and its compressed patch");
     test_host(&plain, "plain", dir);
     test_host(&comp, "lz4", dir);
+    fx_update_same = 1; fx_game(&k, dir, "same", TID, 0, 0, &same); fx_update_same = 0;
+    test_whole_base(&same);
+    test_host(&same, "same", dir);
     printf("2 the host, a base on a card (XCI) and the fd:<n>/<name> form\n");
     snprintf(spec, sizeof spec, "nsp:%s|%s", card.base, card.upd);
     CHECK(mount_rom("dcard", spec, card.ubuild) && !files_differ("dcard", card.uf, card.nuf), "an XCI base with an NSP update: every file is the fixture's");

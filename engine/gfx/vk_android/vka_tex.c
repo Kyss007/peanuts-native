@@ -381,6 +381,11 @@ static int vl_learn(VkFormat a, VkFormat b, uint32_t w, uint32_t h);
 // list under every driver, and on Qualcomm's driver, which takes no such view, the images lost UBWC and drew in strips (the file is the game's, whichever driver runs it)
 static _Thread_local int t_vl_run;
 static pthread_mutex_t g_vlmu;
+// Whether a texture of another format over an image's memory teaches that image the format (vl_learn). Every image of the first format and size is then made without
+// UBWC, not only the ones over that memory. A game that only reuses the memory, and never reads one texture's content through the other, keeps an image each and the
+// compression (game.tsv tex_alias_formats separate, DM_VK_ALIAS_LEARN=0): New Super Mario Bros. U Deluxe's 1920x1080 targets cost twice the GPU time without it.
+// Views the game asks for in another format (vka_view) are learned as before
+static int alias_learn(void) { return VKA_ENV("DM_VK_ALIAS_LEARN", !DM_GAME_TEX_ALIAS_SEPARATE); }
 static int same_shape(const vka_img *a, const tex_t *t, const vka_fmt *f, int learn) {   // learn = 0: a diagnostic's question (vka_cap_shared), nothing learned or logged
     if (a->mem != t->mem || a->d.target != t->d.target || a->d.width != t->d.width || a->d.height != t->d.height || a->d.depth != t->d.depth || a->d.levels != t->d.levels || a->d.samples != t->d.samples) return 0;
     if (a->f.vk == f->vk) return 1;
@@ -390,7 +395,7 @@ static int same_shape(const vka_img *a, const tex_t *t, const vka_fmt *f, int le
     if (!learn) return 0;
     pthread_mutex_lock(&g_vlmu);   // (under g_tmu: the order vka_view takes them in)
     uint32_t lw_ = a->rsc ? (uint32_t)a->d.width : a->w, lh_ = a->rsc ? (uint32_t)a->d.height : a->h;   // PEANUTS: learned by the texture's size, which a scaled image's (DM_RES_SCALE) is not
-    int learned = (!lv && vl_learn(a->f.vk, f->vk, lw_, lh_)) | (!lw && f->view != f->vk && vl_learn(a->f.vk, f->view, lw_, lh_));   // PEANUTS: lw_, lh_
+    int learned = !alias_learn() ? 0 : (!lv && vl_learn(a->f.vk, f->vk, lw_, lh_)) | (!lw && f->view != f->vk && vl_learn(a->f.vk, f->view, lw_, lh_));   // PEANUTS: lw_, lh_
     pthread_mutex_unlock(&g_vlmu);
     static struct { VkFormat a, b; } seen[16]; static int ns; int k = 0;   // (under g_tmu)
     while (k < ns && !(seen[k].a == a->f.vk && seen[k].b == f->vk)) k++;

@@ -192,6 +192,26 @@ static uint32_t bind(void *user, const char *name, int flags) {
     return g_rt.bridge_lo + 4 * (uint32_t)g_slots++;
 }
 
+/* the guest registers of a fault, what lr is, and the return addresses on the guest stack */
+static void guest_state(void *addr, const uint32_t *r) {
+    fprintf(stderr, "[dm] a32: guest r0-r3 %#x %#x %#x %#x r4-r7 %#x %#x %#x %#x r8-r12 %#x %#x %#x %#x %#x sp %#x lr %#x\n", r[0], r[1], r[2], r[3], r[4], r[5],
+            r[6], r[7], r[8], r[9], r[10], r[11], r[12], r[13], r[14]);
+    a32_module *lm = a32_module_of(&g_rt, r[14]);
+    if (lm) fprintf(stderr, "[dm] a32: guest lr is %s+%#x\n", lm->name, r[14] - lm->base);
+    uint32_t fa = (uint32_t)(uintptr_t)addr;   /* a bridge address read as data: the name bound there (a data symbol the host replaces by name, or a function used as an object) */
+    if ((uintptr_t)addr == fa && fa - g_rt.bridge_lo < 4u * (uint32_t)g_slots)
+        fprintf(stderr, "[dm] a32: %#x is the bridge address of %s\n", fa, g_slot[(fa - g_rt.bridge_lo) / 4].name32);
+    /* words on the guest stack (the main thread's or any other's) that point into a module: return addresses among them, a backtrace to read with the disassembly */
+    uint32_t sp = r[13], seen = 0;
+    fprintf(stderr, "[dm] a32: guest stack from %#x:", sp);
+    for (uint32_t o = 0, w; o < 0x800 && seen < 24; o += 4) {
+        if (plat_mem_read(sp + o, &w, sizeof w)) break;   /* an uncommitted page (nonzero: not copied): the scan ends there */
+        a32_module *wm = a32_module_of(&g_rt, w);
+        if (wm && w - wm->base < wm->code_lo + 4 * wm->table_n) { fprintf(stderr, " [sp+%#x] %s+%#x", o, wm->name, w - wm->base); seen++; }
+    }
+    fprintf(stderr, "\n");
+}
+
 /* a fault in translated code: the guest instruction and registers to the log, before the crash report (it never claims the fault) */
 static int fault_where(void *addr, int is_write, void *uc) {
     ucontext_t *u = uc;
@@ -201,30 +221,20 @@ static int fault_where(void *addr, int is_write, void *uc) {
     const uint64_t *x = (const uint64_t *)&PLAT_UC_X(u, 0);
     fprintf(stderr, "[dm] a32: the fault (%s %p) is in the translation of %s+%#x (guest %#x)\n", is_write ? "write" : "read", addr, m->name,
             pc - m->base, pc);
-    fprintf(stderr, "[dm] a32: guest r0-r3 %#x %#x %#x %#x r4-r7 %#x %#x %#x %#x r8-r12 %#x %#x %#x %#x %#x sp %#x lr %#x\n", (uint32_t)x[0],
-            (uint32_t)x[1], (uint32_t)x[2], (uint32_t)x[3], (uint32_t)x[4], (uint32_t)x[5], (uint32_t)x[6], (uint32_t)x[7], (uint32_t)x[8],
-            (uint32_t)x[9], (uint32_t)x[10], (uint32_t)x[11], (uint32_t)x[12], (uint32_t)x[13], (uint32_t)x[14]);
-    a32_module *lm = a32_module_of(&g_rt, (uint32_t)x[14]);
-    if (lm) fprintf(stderr, "[dm] a32: guest lr is %s+%#x\n", lm->name, (uint32_t)x[14] - lm->base);
-    uint32_t fa = (uint32_t)(uintptr_t)addr;   /* a bridge address read as data: the name bound there (a data symbol the host replaces by name, or a function used as an object) */
-    if ((uintptr_t)addr == fa && fa - g_rt.bridge_lo < 4u * (uint32_t)g_slots)
-        fprintf(stderr, "[dm] a32: %#x is the bridge address of %s\n", fa, g_slot[(fa - g_rt.bridge_lo) / 4].name32);
-    /* words on the guest stack that point into a module: return addresses among them, a backtrace to read with the disassembly */
-    uint32_t sp = (uint32_t)x[13], seen = 0, hi = g_os.stack_lo + g_os.stack_size;
-    if (sp - g_os.stack_lo < g_os.stack_size) {
-        fprintf(stderr, "[dm] a32: guest stack from %#x:", sp);
-        for (uint32_t a = sp, w; a < hi && a - sp < 0x800 && seen < 24; a += 4) {
-            if (plat_mem_read(a, &w, sizeof w)) break;   /* an uncommitted page (nonzero: not copied): the scan ends there */
-            a32_module *wm = a32_module_of(&g_rt, w);
-            if (wm && w - wm->base < wm->code_lo + 4 * wm->table_n) { fprintf(stderr, " [sp+%#x] %s+%#x", a - sp, wm->name, w - wm->base); seen++; }
-        }
-        fprintf(stderr, "\n");
-    }
+    uint32_t r[15]; for (int i = 0; i < 15; i++) r[i] = (uint32_t)x[i];
+    guest_state(addr, r);
     return 0;
 }
 
 /* ---- the host calling the game's functions (guest_sym): thunks (a32_bridge.h) that run them on the calling guest thread ---- */
 static __thread a32_ctx *t_cur;   /* the guest thread whose bridge call this host thread is making */
+
+/* a crash inside a host function: the game's call that led there (the registers it passed, its lr and stack). The crash report alone names only the host's side */
+static void crash_from_call(void *addr) {
+    if (!t_cur) return;
+    fprintf(stderr, "[dm] a32: the crash is in a host function the game called\n");
+    guest_state(addr, t_cur->r);
+}
 static pthread_mutex_t g_thunk_mu = PTHREAD_MUTEX_INITIALIZER;
 static uint32_t g_thunk_fn[A32_THUNKS]; static char *g_thunk_name[A32_THUNKS]; static int g_nthunks;
 
@@ -442,6 +452,7 @@ void a32_app_preload(const char *dir, const char **names, int n) {
         LOG("a32: option code patches: %d for main build %s", k, g_rt.mods[i].build_id);
     }
     dm_fault_hook_register(fault_where);
+    dm_fault_explain_register(crash_from_call);
     for (int i = 0; i < g_rt.n_mods; i++)   /* the SDK version (NVN's API version follows it) from the 32-bit sdk module */
         if (!strcmp(g_rt.mods[i].name, "sdk")) dm_sdk_image((const void *)(uintptr_t)g_rt.mods[i].base, g_rt.mods[i].size);
     guest_sym_fallback = sym_fallback;
