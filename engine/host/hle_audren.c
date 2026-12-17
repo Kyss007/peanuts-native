@@ -388,6 +388,8 @@ HLE_FORCE("_ZN2nn5audio18CloseAudioRendererENS0_19AudioRendererHandleE", "close 
 //   layout decides nothing either
 // A 32-bit SDK (Pikmin 3 Deluxe, dm_guest_ptr4) has the SDK 8-20 command header, and pointers of 4 bytes: the list's header is 0x18 bytes (+0x08 mix buffers, +0x10 samples, +0x14 rate,
 //   CommandListProcessor::Setup at sdk+0x1a1c6c), DeviceSink is ID 0x10 and 0x130 bytes with +0x118 upsample buffer, +0x11c input count, +0x120 input indices as s16 (sdk+0x1924ac)
+// The 32-bit SDK 4.4.0 (New Super Mario Bros. U Deluxe, GenerateDeviceSinkCommand at sdk+0x1b9564) has that list header with the SDK 6 command header, and its DeviceSink is ID 0xf and
+//   0x128 bytes: the same offsets with the input indices as bytes (s8). Its ID 0x10 is another command, so the ID goes with the command header, not with the first command that has it
 static int g_sink_id = 0x13, g_hdr6, g_hdr21, g_sink4, g_sink5;
 extern int dm_guest_ptr4;
 static size_t list_hdr(void) { return dm_guest_ptr4 ? 0x18 : 0x20; }
@@ -448,8 +450,8 @@ static int capture(ar_t *a, const uint8_t *cl, size_t len, int16_t *dst) {   // 
     const int a32 = dm_guest_ptr4; const size_t hdr = list_hdr();
     uint32_t ncmd = *(const uint32_t *)(cl + 4), samples = *(const uint32_t *)(cl + (a32 ? 0x10 : 0x14)), rate = *(const uint32_t *)(cl + (a32 ? 0x14 : 0x18));
     const int32_t *mix = a32 ? (const int32_t *)(uintptr_t)*(const uint32_t *)(cl + 8) : *(const int32_t *const *)(cl + 8); const uint8_t *cend = cl + len;
-    if (a32) g_sink_id = 0x10;
     static int logged, hist_logged, layout_done;
+    if (a32 && !layout_done) g_sink_id = 0x10;
     if (!layout_done && ncmd) {   // the header layout, from the first list that walks in exactly one (SDK 21's first lists have 4 commands or fewer, which the old layout would report as malformed)
         // A list generated before the game's first update need not walk in any layout: Mario Kart 8 Deluxe's (SDK 4.4.0) first list, made by the render thread before the first
         // RequestUpdate, ends in a zeroed command (first word 0). Taken as the layout, it left the SDK 6 headers read in the newer layout and the game silent; such a list is skipped
@@ -458,7 +460,8 @@ static int capture(ar_t *a, const uint8_t *cl, size_t len, int16_t *dst) {   // 
         g_hdr21 = 1; w21 = cmd_walks(cl, ncmd, cend); g_hdr21 = 0;
         if (w16 + w6 + w21 == 1) {
             layout_done = 1;
-            if (w6) { g_hdr6 = 1; g_sink_id = 0x10; LOG("audren: command headers in the SDK 6 layout (+4 size, +6 command ID, +0x10 enabled), DeviceSink is ID 0x10"); }
+            if (w6 && a32) { g_hdr6 = 1; g_sink_id = 0xf; LOG("audren: command headers in the SDK 6 layout (+4 size, +6 command ID, +0x10 enabled), 32-bit: DeviceSink is ID 0xf, 0x128 bytes"); }
+            else if (w6) { g_hdr6 = 1; g_sink_id = 0x10; LOG("audren: command headers in the SDK 6 layout (+4 size, +6 command ID, +0x10 enabled), DeviceSink is ID 0x10"); }
             if (w21) { g_hdr21 = 1; LOG("audren: command headers in the SDK 21 layout (no magic: +0 enabled, +1 command ID, +2 size), DeviceSink 0x140 bytes"); }
         } else {
             static int skipped; if (!skipped++) LOG("audren: command list %u commands long walks in %s header layout (generated before the first update?): silent frame, the layout is taken from a later list", ncmd, w16 + w6 + w21 ? "more than one" : "no");
@@ -500,7 +503,7 @@ static int capture(ar_t *a, const uint8_t *cl, size_t len, int16_t *dst) {   // 
         if (cmd_id(c) == g_sink_id && cmd_on(c)) {
             const uint8_t *b = c + sink_body();
             uint32_t nin = *(const uint32_t *)(b + (a32 ? 0x11c : g_sink4 ? 0x120 : 0x130)); int16_t in[6];
-            for (uint32_t j = 0; j < 6; j++) in[j] = g_sink4 && !g_sink5 ? ((const int8_t *)(b + 0x124))[j] : ((const int16_t *)(b + (a32 ? 0x120 : g_sink4 ? 0x124 : 0x134)))[j];
+            for (uint32_t j = 0; j < 6; j++) in[j] = a32 && g_hdr6 ? ((const int8_t *)(b + 0x120))[j] : g_sink4 && !g_sink5 ? ((const int8_t *)(b + 0x124))[j] : ((const int16_t *)(b + (a32 ? 0x120 : g_sink4 ? 0x124 : 0x134)))[j];
             const int32_t *up = a32 ? (const int32_t *)(uintptr_t)*(const uint32_t *)(b + 0x118) : *(const int32_t *const *)(b + (g_sink4 ? 0x118 : 0x128));
             if (!a->sink_logged++) LOG("audren: DeviceSink inputs %u (%d %d …) rate %u samples per frame %u mix buffer %p upsample buffer %p%s", nin, nin ? in[0] : -1, nin > 1 ? in[1] : -1, rate, samples, (void *)mix, (void *)up,
                                rate == 32000 ? " (32 kHz: resampled to 48 kHz on the host)" : "");   // PEANUTS: logged once per renderer (a->sink_logged)
