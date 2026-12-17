@@ -419,6 +419,7 @@ int nx_nca_set_base(NxNca *p, int s, NxNca *base, int base_sec) {
     qsort(b->r, b->nr, sizeof *b->r, cmp_reloc);
     for (uint32_t i = 0; i + 1 < b->nr; i++) if (b->r[i].end > b->r[i + 1].virt) b->r[i].end = b->r[i + 1].virt;
     if (b->nr) b->r[b->nr - 1].end = b->total;
+    if (!carries) for (uint32_t i = 0; i < b->nr; i++) if (b->r[i].patch) NX_FAIL("%s: patch data without a subsection table", p->id);   // refused here, not at the first read of it
     // subsection block: same shape, entries 0x10 each (offset @0, ctr_val @0xC); the region after the data (the tables) uses the section's own counter
     nb = carries ? u32(sb + 4) : 0;
     if (carries && (nb == 0 || 0x4000 * ((uint64_t)nb + 1) > ssize)) NX_FAIL("%s: bad subsection block", p->id);
