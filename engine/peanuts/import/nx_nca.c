@@ -400,7 +400,7 @@ int nx_nca_set_base(NxNca *p, int s, NxNca *base, int base_sec) {
     const uint8_t *fh = p->hdr + 0x400 + 0x200 * s;
     uint64_t roff = u64(fh + 0x100), rsize = u64(fh + 0x108), soff = u64(fh + 0x120), ssize = u64(fh + 0x128);
     if (memcmp(fh + 0x110, "BKTR", 4) || memcmp(fh + 0x130, "BKTR", 4)) NX_FAIL("%s: section %d has no BKTR headers", p->id, s);
-    // PEANUTS: an update that changes the program only carries no RomFS data: its one relocation takes the base's whole section, and its subsection table is empty
+    // An update that changes the program only carries no RomFS data: its one relocation takes the base's whole section, and its subsection table is empty
     // (0 bytes, 0 entries; New Super Mario Bros. U Deluxe 1.0.2)
     const int carries = ssize || u32(fh + 0x138);
     if (rsize < 0x4000 || rsize > (256u << 20) || (carries && ssize < 0x4000) || ssize > (256u << 20) || roff + rsize != soff || soff + ssize > S->size) NX_FAIL("%s: BKTR tables out of bounds", p->id);
