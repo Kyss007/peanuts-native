@@ -3,8 +3,13 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/mman.h>
+#include <sys/prctl.h>
 #include "../a32_mem.h"
 
+#ifndef PR_SET_VMA
+#define PR_SET_VMA 0x53564d41
+#define PR_SET_VMA_ANON_NAME 0
+#endif
 static int fails;
 #define CHECK(c, ...) do { if (!(c)) { fails++; printf("FAIL line %d: ", __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
 
@@ -29,8 +34,39 @@ static void test_sentinel(void) {
     CHECK(cut == 1, "the ranges on both sides are one");
 }
 
+// The unused upper part of ART's large object space is taken only next to the largest free range, only under that name, only when nothing in it was ever touched
+#define MB (1u << 20)
+static char *los_map(uint32_t at, uint32_t size, const char *name) {
+    char *p = mmap((void *)(uintptr_t)at, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE | MAP_FIXED_NOREPLACE, -1, 0);
+    CHECK(p == (char *)(uintptr_t)at, "map the large object space");
+    if (name) CHECK(!prctl(PR_SET_VMA, PR_SET_VMA_ANON_NAME, p, size, name), "name it");
+    return p;
+}
+static void test_los(void) {
+    const char *name = "dalvik-free list large object space"; a32_gap g[64];
+    a32_mem_gaps(g, 64);
+    uint32_t lo = (g[0].lo + 0x1FFFFF) & ~0x1FFFFFu, hi = lo + 512 * MB;
+    if (lo > g[0].lo) CHECK(mmap((void *)(uintptr_t)g[0].lo, lo - g[0].lo, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0) != MAP_FAILED, "fill up to it");
+    CHECK(a32_mem_take_los(256 * MB) == 0, "no such space: nothing taken");
+    char *p = los_map(lo, 512 * MB, NULL);
+    CHECK(a32_mem_take_los(256 * MB) == 0, "a mapping without the name stays");
+    munmap(p, 512 * MB); p = los_map(lo, 512 * MB, name);
+    strcpy(p, "low"); p[300 * MB] = 1;
+    CHECK(a32_mem_take_los(256 * MB) == 0 && p[300 * MB] == 1, "a page in use in that part: all of it stays");
+    munmap(p, 512 * MB); p = los_map(lo, 512 * MB, name); strcpy(p, "low");
+    CHECK(a32_mem_take_los(300 * MB) == 0, "ART keeps at least half");
+    void *wall = mmap((void *)(uintptr_t)hi, 0x1000, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
+    CHECK(a32_mem_take_los(256 * MB) == 0, "not next to the largest free range: stays");
+    munmap(wall, 0x1000);
+    CHECK(a32_mem_take_los(256 * MB) == 1 && !strcmp(p, "low"), "the unused upper part is taken, the rest stays");
+    a32_mem_gaps(g, 64);
+    CHECK(g[0].lo == hi - 256 * MB, "the largest free range starts 256 MB lower: %#x", g[0].lo);
+    munmap(p, 256 * MB);
+}
+
 int main(void) {
     test_sentinel();
+    test_los();
     a32_gap g[64];
     int n = a32_mem_gaps(g, 64);
     CHECK(n > 0, "no free range below 4 GB");
