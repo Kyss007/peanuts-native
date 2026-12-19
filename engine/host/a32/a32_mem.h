@@ -10,5 +10,9 @@ typedef struct a32_gap { uint32_t lo, hi; } a32_gap;
 int a32_mem_gaps(a32_gap *out, int max);
 /* reserves size bytes (no access, no memory committed) aligned to align in the smallest range that fits (the largest stays whole for the heap); 0 if none */
 uint32_t a32_mem_reserve(uint32_t size, uint32_t align);
+/* Android's runtime keeps one page without access here for its own debugging ("Sentinel fault page", Runtime::Init) and runs on without it when the address is taken.
+   It cuts the largest free range below 4 GB in two. Given back if it is that page: 1, else 0 */
+#define A32_ART_SENTINEL 0xEBAD6000u
+int a32_mem_drop_sentinel(void);
 /* gives a reserved range the access prot (PROT_*); 0 on success */
 int a32_mem_commit(uint32_t addr, uint32_t size, int prot);

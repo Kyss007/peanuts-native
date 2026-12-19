@@ -3,7 +3,9 @@
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <sys/mman.h>
+#include <unistd.h>
 #include "a32_mem.h"
 
 #define TOP 0x100000000ull
@@ -33,6 +35,16 @@ int a32_mem_gaps(a32_gap *out, int max) {
     fclose(f);
     qsort(out, (size_t)n, sizeof *out, by_size);
     return n;
+}
+
+int a32_mem_drop_sentinel(void) {
+    FILE *f = fopen("/proc/self/maps", "r");
+    if (!f) return 0;
+    char line[512], prot[8]; unsigned long long lo, hi; int is = 0;
+    while (!is && fgets(line, sizeof line, f))
+        is = sscanf(line, "%llx-%llx %7s", &lo, &hi, prot) == 3 && lo == A32_ART_SENTINEL && hi - lo == (unsigned long long)sysconf(_SC_PAGESIZE) && !strncmp(prot, "---p", 4);
+    fclose(f);
+    return is && !munmap((void *)(uintptr_t)lo, (size_t)(hi - lo));
 }
 
 uint32_t a32_mem_reserve(uint32_t size, uint32_t align) {

@@ -8,7 +8,29 @@
 static int fails;
 #define CHECK(c, ...) do { if (!(c)) { fails++; printf("FAIL line %d: ", __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
 
+// ART's sentinel page cuts the space at 0xebad6000: one page nobody has access to is given back, anything else there stays
+static void test_sentinel(void) {
+    char *page = (char *)(uintptr_t)A32_ART_SENTINEL; a32_gap g[64]; int n, cut = 0;
+    CHECK(a32_mem_drop_sentinel() == 0, "nothing mapped there: nothing to give back");
+    CHECK(mmap(page, 0x1000, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0) == page, "map a page in use");
+    strcpy(page, "mine");
+    CHECK(a32_mem_drop_sentinel() == 0 && !strcmp(page, "mine"), "a page with access stays");
+    munmap(page, 0x1000);
+    CHECK(mmap(page, 0x2000, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0) == page, "map a larger reservation");
+    CHECK(a32_mem_drop_sentinel() == 0, "a reservation of more than the one page stays");
+    munmap(page, 0x2000);
+    CHECK(mmap(page, 0x1000, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0) == page, "map the sentinel");
+    n = a32_mem_gaps(g, 64);
+    for (int i = 0; i < n; i++) cut += g[i].hi == A32_ART_SENTINEL;
+    CHECK(cut == 1, "the page ends a free range");
+    CHECK(a32_mem_drop_sentinel() == 1, "the sentinel is given back");
+    n = a32_mem_gaps(g, 64); cut = 0;
+    for (int i = 0; i < n; i++) cut += g[i].lo < A32_ART_SENTINEL && g[i].hi > A32_ART_SENTINEL + 0x1000;
+    CHECK(cut == 1, "the ranges on both sides are one");
+}
+
 int main(void) {
+    test_sentinel();
     a32_gap g[64];
     int n = a32_mem_gaps(g, 64);
     CHECK(n > 0, "no free range below 4 GB");
