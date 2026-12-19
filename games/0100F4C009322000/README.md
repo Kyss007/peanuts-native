@@ -1,4 +1,5 @@
 # Pikmin 3 Deluxe (`0100F4C009322000`)
+<!-- games table row: sdk=8.2.0 | engine=Nintendo (agl), 32-bit -->
 
 Update 1.2.0 (`v327680`). A **32-bit** (AArch32) game: `main.npdm` flags 0x04.
 Prepare translates its modules with the a32 translator ([`packer/a32`](../../packer/a32/README.md))
