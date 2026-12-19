@@ -19,7 +19,7 @@ HLE_FORCE_BIG("_ZN2nn2oe15GetOperationModeEv", "mode", int, h_mode,
 HLE_FORCE("_Z1fPPvPyfd", "kinds", uint64_t, h_f, void **pp, uint64_t *q, float a, double b) { return 0; }
 HLE_FORCE("_Z1gv", "a pointer", const char *, h_g, void) { return 0; }
 HLE_FORCE("_Z1hz", "varargs", int, h_h, const char *fmt, ...) { return 0; }
-HLE_FORCE("_Z1iv", "comment", // PEANUTS: on the big host stack
+HLE_FORCE("_Z1iv", "comment", // on the big host stack
           int, h_i, unsigned long *n, uint8_t b, bool c, uint16_t d) { return 0; }
 '''
 
