@@ -1,4 +1,5 @@
 # New Super Mario Bros. U Deluxe (`0100EA80032EA000`)
+<!-- games table row: sdk=4.4.0 | engine=Nintendo EPD (sead / agl), 32-bit -->
 
 Update 1.0.2 (`v131072`). A **32-bit** (AArch32) game, SDK 4.4.0, modules `main` and `sdk`.
 Prepare translates them with the a32 translator ([`packer/a32`](../../packer/a32/README.md)) and the app's
