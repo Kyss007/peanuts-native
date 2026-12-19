@@ -364,8 +364,8 @@ const char *a32_bridge_plan(a32_bridge *b, const char *name32, const char *ret, 
    (hsize, the rest zero), its pointer widened (to_host) */
 static const struct { char kind; uint32_t gsize, hsize, ptr; } g_structs[] = {
     {'S', 16, 16, 8},      /* NVNshaderData {NVNbufferAddress data; const void *control} */
-    {'M', 0x28, 0x28, 0},  /* NVNmappingRequest (hle_nvn.c's map_req) {NVNmemoryPool *phys; int64 poff, voff; uint64 size; int32 storage class} */
-    {'E', 16, 0x18, 8},    /* hle_nvn.c's shader_data_ext {data; control; uint64 ext} (NVN 55); a 32-bit game's (NVN 53) are plain NVNshaderData: ext 0 */
+    {'M', 0x28, 0x28, 0},  /* NVNmappingRequest (nvn_vpool.c's map_req) {NVNmemoryPool *phys; int64 poff, voff; uint64 size; int32 storage class} */
+    {'E', 16, 0x18, 8},    /* nvn_program.c's shader_data_ext {data; control; uint64 ext} (NVN 55); a 32-bit game's (NVN 53) are plain NVNshaderData: ext 0 */
 };
 typedef struct { a32_ctx *c; uint32_t ncrn, nsaa, sfree; int vstack; } gargs;
 
