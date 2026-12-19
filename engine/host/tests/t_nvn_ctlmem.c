@@ -1,4 +1,4 @@
-// The control memory a recording reports (engine/gfx/nvn/nvn_ctlmem.h; hle_nvn.c nvnCommandBufferGetControlMemoryUsed). Pikmin 3 Deluxe submits a command list only when its
+// The control memory a recording reports (engine/gfx/nvn/nvn_ctlmem.h; nvn_cmdmem.c nvnCommandBufferGetControlMemoryUsed). Pikmin 3 Deluxe submits a command list only when its
 // recording used control memory (main+0x894a8c): told 0 for all, it recorded about 1,860 lists a frame at its title and submitted none of them
 #include <stdio.h>
 #include "../../gfx/nvn/nvn_ctlmem.h"
