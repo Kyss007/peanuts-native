@@ -14,5 +14,8 @@ uint32_t a32_mem_reserve(uint32_t size, uint32_t align);
    It cuts the largest free range below 4 GB in two. Given back if it is that page: 1, else 0 */
 #define A32_ART_SENTINEL 0xEBAD6000u
 int a32_mem_drop_sentinel(void);
+/* Android's runtime reserves its "free list large object space" (512 MB on phones whose dalvik.vm.heapsize is 512m) and fills it from the bottom. Takes its upper size bytes when
+   the largest free range below 4 GB starts where it ends, nothing in that part was ever touched and at least as much stays for the runtime: 1, else 0 */
+int a32_mem_take_los(uint32_t size);
 /* gives a reserved range the access prot (PROT_*); 0 on success */
 int a32_mem_commit(uint32_t addr, uint32_t size, int prot);
