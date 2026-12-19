@@ -1,4 +1,5 @@
 # Luigi's Mansion 2 HD (`010048701995E000`)
+<!-- games table row: sdk=16.2.4 | engine=Next Level Games' engine, 32-bit -->
 
 The base game, 1.0.0 (`v0`), SDK 16.2.4. A **32-bit** (AArch32) game on Next Level Games' engine, the second one
 here after Pikmin 3 Deluxe. Prepare translates its modules with the a32 translator
